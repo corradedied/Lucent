@@ -1,0 +1,352 @@
+-- Icons: resolves developer-supplied icons into something renderable and verifies that it loads.
+--
+-- An icon can be:
+--   number / numeric string -> rbxassetid://<id>
+--   "rbxassetid://", "rbxasset://", "rbxthumb://", roblox.com/asset URLs -> used as-is
+-- (this includes whatever getcustomasset() returned)
+--   "folder/file.png" -> workspace file, converted with getcustomasset
+--   "https://.../icon.png" -> downloaded once into the cache folder, then getcustomasset
+--   a name added with Icons.Register -> whatever it was registered as
+--   { Image = <any of the above>, RectOffset = Vector2, RectSize = Vector2, Tint = boolean }
+--                                       (sprite sheets, per-icon tint override)
+--   nil / unusable -> lettered badge
+--
+-- Images that fail to load (wrong id, Decal id, missing file...) swap to the lettered badge
+-- instead of leaving an empty slot.
+local import = ...
+local Theme = import("Systems/Theme")
+local Animation = import("Systems/Animation")
+local Services = import("Systems/Services")
+local Files = import("Assets/Files")
+
+local Icons = {}
+
+Icons.Logo = "lucent:logo" -- the built-in Lucent mark (assets/logo.png)
+
+local registry = {}
+
+function Icons.Register(name, source)
+	registry[string.lower(name)] = source
+end
+
+function Icons.Unregister(name)
+	registry[string.lower(name)] = nil
+end
+
+function Icons.Has(name)
+	return registry[string.lower(name)] ~= nil
+end
+
+local PREFIXES = { "rbxassetid://", "rbxasset://", "rbxthumb://", "rbxgameasset://" }
+
+local function hasPrefix(text)
+	for _, prefix in ipairs(PREFIXES) do
+		if text:sub(1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
+-- Returns a spec { Image, Pending, RectOffset, RectSize, Tint } or nil.
+-- Pending is a yielding function that produces Image (downloads); callers run it in a thread.
+function Icons.Resolve(icon, depth)
+	depth = depth or 0
+	if depth > 4 then
+		return nil
+	end
+
+	local kind = typeof(icon)
+
+	if kind == "number" then
+		if icon <= 0 then
+			return nil
+		end
+		return { Image = "rbxassetid://" .. math.floor(icon) }
+	end
+
+	if kind == "table" then
+		local spec = Icons.Resolve(icon.Image or icon.Id or icon.Asset or icon.Source or icon[1], depth + 1)
+		if not spec then
+			return nil
+		end
+		spec = table.clone(spec)
+		if icon.RectOffset ~= nil then
+			spec.RectOffset = icon.RectOffset
+		end
+		if icon.RectSize ~= nil then
+			spec.RectSize = icon.RectSize
+		end
+		if icon.Tint ~= nil then
+			spec.Tint = icon.Tint
+		end
+		return spec
+	end
+
+	if kind ~= "string" then
+		return nil
+	end
+
+	local text = icon:match("^%s*(.-)%s*$")
+	if text == "" then
+		return nil
+	end
+
+	if text:match("^%d+$") then
+		if tonumber(text) <= 0 then
+			return nil
+		end
+		return { Image = "rbxassetid://" .. text }
+	end
+
+	local lower = text:lower()
+
+	if lower == Icons.Logo then
+		local content, pending = Files.Repo("logo.png")
+		if content or pending then
+			return { Image = content, Pending = pending, Tint = false }
+		end
+		return nil
+	end
+
+	if hasPrefix(lower) then
+		return { Image = text }
+	end
+
+	if lower:match("^https?://") then
+		if lower:match("roblox%.com/asset") then
+			return { Image = text }
+		end
+		local content, pending = Files.FromUrl(text)
+		if content or pending then
+			return { Image = content, Pending = pending }
+		end
+		return nil
+	end
+
+	local registered = registry[lower]
+	if registered ~= nil then
+		return Icons.Resolve(registered, depth + 1)
+	end
+
+	local content = Files.GetAsset(text)
+	if content then
+		return { Image = content }
+	end
+
+	return nil
+end
+
+-- Waits for the image to fetch. Returns false when the engine reports a failure.
+local function verify(label)
+	local status
+	pcall(function()
+		Services.ContentProvider:PreloadAsync({ label }, function(_, fetchStatus)
+			status = fetchStatus
+		end)
+	end)
+	return status ~= Enum.AssetFetchStatus.Failure and status ~= Enum.AssetFetchStatus.TimedOut
+end
+
+local Icon = {}
+Icon.__index = Icon
+
+-- properties: Icon, Name (fallback letter), Size, Color, Position, AnchorPoint,
+--             Tint (default true), Fallback ("letter" | "dot")
+function Icons.new(parent, properties)
+	local self = setmetatable({}, Icon)
+	self._size = properties.Size or Theme.Layout.IconSize
+	self._color = properties.Color or Theme.Get("Text")
+	self._tintDefault = properties.Tint ~= false
+	self._fallbackStyle = properties.Fallback or "letter"
+	self._name = properties.Name
+	self._token = 0
+	self._tinted = true
+
+	local root = Instance.new("Frame")
+	root.Name = "Icon"
+	root.Size = UDim2.fromOffset(self._size, self._size)
+	root.AnchorPoint = properties.AnchorPoint or Vector2.zero
+	root.Position = properties.Position or UDim2.fromOffset(0, 0)
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Parent = parent
+
+	self.Root = root
+	self:Set(properties.Icon, properties.Name)
+	return self
+end
+
+function Icon:_drop()
+	if self._content then
+		self._content:Destroy()
+	end
+	self._content, self._image, self._letter, self._outline, self._dot = nil, nil, nil, nil, nil
+end
+
+function Icon:_showFallback()
+	self:_drop()
+
+	local badge = Instance.new("Frame")
+	badge.Name = "Fallback"
+	badge.Size = UDim2.fromScale(1, 1)
+	badge.BackgroundTransparency = 1
+	badge.BorderSizePixel = 0
+	badge.Parent = self.Root
+	self._content = badge
+
+	if self._fallbackStyle == "dot" then
+		local dot = Instance.new("Frame")
+		dot.AnchorPoint = Vector2.new(0.5, 0.5)
+		dot.Position = UDim2.fromScale(0.5, 0.5)
+		dot.Size = UDim2.fromOffset(10, 10)
+		dot.BackgroundColor3 = self._color
+		dot.BorderSizePixel = 0
+		dot.Parent = badge
+
+		local dotCorner = Instance.new("UICorner")
+		dotCorner.CornerRadius = UDim.new(1, 0)
+		dotCorner.Parent = dot
+
+		self._dot = dot
+		return
+	end
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 5)
+	corner.Parent = badge
+
+	local outline = Instance.new("UIStroke")
+	outline.Thickness = 1.5
+	outline.Color = self._color
+	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	outline.Parent = badge
+
+	local letter = Instance.new("TextLabel")
+	letter.Size = UDim2.fromScale(1, 1)
+	letter.BackgroundTransparency = 1
+	letter.Font = Theme.Get("FontBold")
+	letter.Text = string.upper(string.sub(tostring(self._name or "?"), 1, 1))
+	letter.TextSize = math.floor(self._size * 0.62)
+	letter.TextColor3 = self._color
+	letter.Parent = badge
+
+	self._letter, self._outline = letter, outline
+end
+
+function Icon:_showImage(spec, token)
+	self:_drop()
+
+	local label = Instance.new("ImageLabel")
+	label.Name = "Image"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.Image = spec.Image
+	label.ScaleType = Enum.ScaleType.Fit
+	label.ImageColor3 = self._tinted and self._color or Color3.new(1, 1, 1)
+	if spec.RectOffset then
+		label.ImageRectOffset = spec.RectOffset
+	end
+	if spec.RectSize then
+		label.ImageRectSize = spec.RectSize
+	end
+	label.Parent = self.Root
+
+	self._content, self._image = label, label
+
+	task.spawn(function()
+		local loaded = verify(label)
+		if token == self._token and not loaded then
+			self:_showFallback()
+		end
+	end)
+end
+
+-- icon: any source listed at the top of this file. name: fallback letter. tint: optional
+-- override of the default (true tints the image with the current icon color).
+function Icon:Set(icon, name, tint)
+	if name ~= nil then
+		self._name = name
+	end
+	if tint ~= nil then
+		self._tintDefault = tint
+	end
+
+	self._token += 1
+	local token = self._token
+
+	local spec = Icons.Resolve(icon)
+	if not spec then
+		self._tinted = true
+		self:_showFallback()
+		return
+	end
+
+	if spec.Tint ~= nil then
+		self._tinted = spec.Tint
+	else
+		self._tinted = self._tintDefault
+	end
+
+	if spec.Image then
+		self:_showImage(spec, token)
+		return
+	end
+
+	-- Needs a download first: show the badge now, swap when the file arrives.
+	self:_showFallback()
+	if spec.Pending then
+		task.spawn(function()
+			local content = spec.Pending()
+			if content and token == self._token then
+				local resolved = table.clone(spec)
+				resolved.Image, resolved.Pending = content, nil
+				self:_showImage(resolved, token)
+			end
+		end)
+	end
+end
+
+function Icon:SetColor(color, preset)
+	self._color = color
+	local info = preset or "Fast"
+	if self._image then
+		if self._tinted then
+			Animation.To(self._image, info, { ImageColor3 = color })
+		end
+	elseif self._letter then
+		Animation.To(self._letter, info, { TextColor3 = color })
+		Animation.To(self._outline, info, { Color = color })
+	elseif self._dot then
+		Animation.To(self._dot, info, { BackgroundColor3 = color })
+	end
+end
+
+-- Changes the fallback letter's source name (does not reload the image).
+function Icon:SetName(name)
+	self._name = name
+	if self._letter then
+		self._letter.Text = string.upper(string.sub(tostring(name or "?"), 1, 1))
+	end
+end
+
+function Icon:SetSize(size)
+	self._size = size
+	self.Root.Size = UDim2.fromOffset(size, size)
+	if self._letter then
+		self._letter.TextSize = math.floor(size * 0.62)
+	end
+end
+
+-- True while the badge is shown (no icon given, still downloading, or the image failed).
+function Icon:IsFallback()
+	return self._image == nil
+end
+
+function Icon:Destroy()
+	self._token += 1
+	self.Root:Destroy()
+end
+
+return Icons

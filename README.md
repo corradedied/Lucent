@@ -25,25 +25,54 @@ Interface screenshots and demonstrations will be added as development progresses
 
 ## Installation
 
-The exact public initialization API will be documented as the library stabilizes.
+Load `src/init.lua` from your executor. Set `getgenv().LucentConfig` first to customise the window; every key is optional.
+
+```lua
+getgenv().LucentConfig = {
+	LocalPath = "Lucent/src", -- executor workspace folder; omit to load from GitHub
+	Title = "Lucent",
+	Subtitle = "My script",
+	Logo = nil, -- nil = built-in logo, false = none, or any icon source
+	ToggleKey = Enum.KeyCode.RightShift,
+	Blur = true, -- animated background blur while the menu is open
+	Theme = { Accent = Color3.fromRGB(104, 196, 255) },
+}
+
+local Lucent = loadstring(readfile("Lucent/src/init.lua"))()
+local tab = Lucent:CreateTab({ Name = "Combat", Icon = "Lucent/assets/logo.png", IconTint = false })
+```
+
+`Example.lua` in the repository root demonstrates the options and APIs the library currently has.
+
+## Icons
+
+`Icon` (tabs and the window `Logo`) accepts:
+
+- an asset id (`123`, `"123"`, `"rbxassetid://123"`, `rbxthumb://`)
+- the result of `getcustomasset(...)`, or a workspace file path such as `"Lucent/assets/logo.png"`
+- an `https://` URL (downloaded once into the cache folder, then loaded with `getcustomasset`)
+- a name registered with `Lucent.Icons.Register("name", source)`
+- `{ Image = ..., RectOffset = Vector2, RectSize = Vector2, Tint = false }` for sprite sheets or untinted icons
+
+Icons that fail to load (bad id, Decal id, missing file) fall back to a lettered badge.
 
 ## Project structure
 
-| Directory      | Responsibility                                     |
-| -------------- | -------------------------------------------------- |
-| `src/Core`     | Main window, tabs, navigation, and window behavior |
-| `src/Systems`  | Animation, acrylic effects, themes, and cleanup    |
-| `src/Assets`   | Built-in icons and asset resolution                |
-| `src/Overlays` | Overlay manager, floating windows, and examples    |
-| `docs`         | Installation instructions and API documentation    |
-| `examples`     | Demonstrations of library functionality            |
+| Path                                      | Responsibility                                     |
+| ----------------------------------------- | -------------------------------------------------- |
+| `src/Core`                                | Main window, tabs, navigation, and window behavior |
+| `src/Systems`                             | Animation, acrylic effects, themes, and cleanup    |
+| `src/Assets`                              | Icon resolution and executor file/asset helpers    |
+| `assets`                                  | Bundled images, including the Lucent logo           |
+| `Example.lua`                             | Runnable example demonstrating the current API     |
+| `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md` | Project documentation                         |
 
 ## Runtime compatibility
 
 - Lucent is designed for supported Roblox executor environments.
 - Some functionality depends on environment-specific APIs, including filesystem access and interface parenting methods. Availability varies between environments.
 - The library uses supported fallbacks where possible rather than assuming every executor contains identical functionality.
-- Local custom icon loading through `getcustomasset` is planned but is not yet part of the initial implementation.
+- Local and downloaded icons need `getcustomasset` (plus `writefile` for URLs); without them the lettered badge is used.
 
 ## Development principles
 
@@ -54,27 +83,6 @@ Lucent follows a few core design principles:
 - **Maintainability:** Avoid unnecessary duplication and tightly coupled components.
 - **Extensibility:** Make it straightforward to introduce new components and systems.
 - **Performance:** Avoid unnecessary connections, instances, and repeated calculations.
-
-## Roadmap
-
-- [x] Initial modular project structure
-- [x] Main draggable window
-- [x] Expandable vertical navigation
-- [x] Animated navigation indicators
-- [x] Theme management foundation
-- [x] Animation system
-- [x] Overlay manager foundation
-- [x] Independent overlay windows
-- [ ] Custom asset loading with `getcustomasset`
-- [ ] Complete icon resolution system
-- [ ] Notification system
-- [ ] Dialog system
-- [ ] Component library
-- [ ] Keybind management
-- [ ] Settings interface
-- [ ] Configuration system
-- [ ] API documentation
-- [ ] Additional examples
 
 ## License
 
