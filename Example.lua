@@ -26,18 +26,18 @@ local config = {
 	BlurSize = 22,
 	Theme = {
 		Accent = Color3.fromRGB(104, 196, 255),
-		SurfaceTransparency = 0.2,
+		SurfaceTransparency = 0.5, -- how much of the blurred game shows through the panels
 		BackdropTransparency = 0.7,
 	},
 }
 
 if isfile("Lucent/src/init.lua") then
-	config.LocalPath = "Lucent/src" -- loads src/ and assets/ from the executor workspace
+	config.LocalPath = "lucent/src"; config.AssetsPath = "lucent/assets" -- loads src/ and assets/ from the executor workspace
 end
 env.LucentConfig = config
 
 local Lucent = loadstring(
-	(config.LocalPath and readfile("Lucent/src/init.lua"))
+	(config.LocalPath and readfile("lucent/src/init.lua"))
 		or game:HttpGet("https://raw.githubusercontent.com/corradedied/Lucent/main/src/init.lua"),
 	"=Lucent"
 )()
@@ -45,6 +45,7 @@ local Lucent = loadstring(
 local Theme = Lucent.Theme
 local Icons = Lucent.Icons
 local Animation = Lucent.Animation
+local Glass = Lucent.Glass
 
 -- 2. Small helpers ---------------------------------------------------------------------------
 local function cycle(list)
@@ -62,12 +63,11 @@ local function report(text)
 	end
 end
 
--- A clickable row inside a tab's panel (Tab:GetContainer() is the panel's content frame).
-local function row(tab, text, callback)
+-- A clickable glass row inside a tab's panel (Tab:GetContainer() is the panel's content frame).
+-- chipText adds a small inset badge on the right (like a keybind); the label is returned as the second value.
+local function row(tab, text, callback, chipText)
 	local button = Instance.new("TextButton")
 	button.Size = UDim2.new(1, 0, 0, 30)
-	button.BackgroundColor3 = Theme.Get("Highlight")
-	button.BackgroundTransparency = 1
 	button.AutoButtonColor = false
 	button.Font = Theme.Get("Font")
 	button.Text = text
@@ -84,16 +84,22 @@ local function row(tab, text, callback)
 	corner.CornerRadius = UDim.new(0, Theme.Layout.RowCorner)
 	corner.Parent = button
 
-	button.MouseEnter:Connect(function()
-		Animation.To(button, "Fast", { BackgroundTransparency = Theme.Get("HoverTransparency") })
-	end)
-	button.MouseLeave:Connect(function()
-		Animation.To(button, "Fast", { BackgroundTransparency = 1 })
-	end)
+	-- Glass.Interactive: translucent fill + sheen + fading rim, with hover and press states wired up.
+	Glass.Interactive(button)
+
+	local chipLabel = nil
+	if chipText then
+		local _, _, label = Glass.Chip(button, chipText, {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -8, 0.5, 0),
+		})
+		chipLabel = label
+	end
+
 	button.Activated:Connect(function()
 		callback(button)
 	end)
-	return button
+	return button, chipLabel
 end
 
 local function label(tab, text)
@@ -119,6 +125,7 @@ local logoPath = "Lucent/assets/logo.png"
 local customAsset = isfile(logoPath) and getcustomasset(logoPath) or nil -- what getcustomasset returns works as-is
 
 Icons.Register("gem", Icons.Logo) -- your own names for any source
+Icons.Register("Palette", "rbxassetid://10734910430")
 
 local iconSources = {
 	{ "rbxassetid string", "rbxassetid://6031094678" },
@@ -130,7 +137,7 @@ local iconSources = {
 }
 
 -- 4. Tabs ------------------------------------------------------------------------------------
-local appearance = Lucent:CreateTab({ Name = "Appearance", Icon = "gem", IconTint = false })
+local appearance = Lucent:CreateTab({ Name = "Appearance", Icon = "Palette", IconTint = false })
 local window = Lucent:CreateTab({ Name = "Window", Icon = 6031094678, Open = true })
 local icons = Lucent:CreateTab({ Name = "Icons", Icon = customAsset or logoPath, IconTint = false })
 local tabs = Lucent:CreateTab({ Name = "Tabs" }) -- no icon: lettered badge
@@ -143,7 +150,7 @@ local text = appearance:AddSubTab({ Name = "Text" })
 local accents = cycle({
 	Color3.fromRGB(255, 120, 170), Color3.fromRGB(140, 255, 170), Color3.fromRGB(255, 200, 90), Color3.fromRGB(104, 196, 255),
 })
-local transparencies = cycle({ 0.05, 0.22, 0.4, 0.6 })
+local transparencies = cycle({ 0.3, 0.5, 0.7, 0.85 })
 local textSizes = cycle({ 16, 12, 14 })
 local fonts = cycle({
 	{ Enum.Font.Montserrat, Enum.Font.Montserrat }, { Enum.Font.Code, Enum.Font.Code }, { Enum.Font.GothamMedium, Enum.Font.GothamBold },
@@ -165,6 +172,15 @@ row(text, "Cycle fonts", function()
 end)
 row(colors, "Cycle backdrop tint", function()
 	Theme.Set("BackdropTransparency", dims()) -- 1 = no tint
+end)
+local panes = cycle({
+	{ 0.92, 0.84, 0.76 }, -- default
+	{ 0.85, 0.75, 0.65 }, -- frostier
+	{ 0.97, 0.92, 0.85 }, -- barely there
+})
+row(colors, "Cycle glass strength", function()
+	local pane = panes()
+	Theme.Apply({ GlassTransparency = pane[1], GlassHoverTransparency = pane[2], GlassPressTransparency = pane[3] })
 end)
 row(appearance, "Reset theme", function()
 	Theme.Reset()
@@ -216,11 +232,31 @@ end)
 row(framePage, "Move window to top-left", function()
 	Lucent:SetPosition(Vector2.new(24, 72))
 end)
-row(menuPage, "Cycle toggle key", function(button)
+local widths = cycle({ 300, 200, 240 })
+local spots = cycle({ Vector2.new(300, 140), Vector2.new(60, 300), Vector2.new(24, 72) })
+local logoTint = false
+row(framePage, "Cycle core width (animated)", function()
+	Lucent:SetWidth(widths())
+end)
+row(framePage, "Glide to another spot", function()
+	Lucent:SetPosition(spots())
+end)
+row(framePage, "Snap to top-left (no animation)", function()
+	Lucent:SetPosition(Vector2.new(24, 72), false) -- pass false as the last argument to skip the animation
+end)
+row(framePage, "Fold core window into header", function()
+	Lucent:ToggleCollapsed() -- the tab list folds up under the header and unfolds again
+end)
+row(headerPage, "Toggle logo tint (animated)", function()
+	logoTint = not logoTint
+	Lucent:SetLogoTint(logoTint)
+end)
+local keyChip
+_, keyChip = row(menuPage, "Cycle toggle key", function()
 	local key = keys()
 	Lucent:SetToggleKey(key)
-	button.Text = "Toggle key: " .. key.Name
-end)
+	Animation.SetText(keyChip, string.upper(key.Name))
+end, string.upper(Lucent:GetToggleKey().Name))
 
 -- Icons: swap this tab's icon through every source type ---------------------------------------------
 local nextIcon = cycle(iconSources)
@@ -233,7 +269,7 @@ row(icons, "Next icon source", function()
 	end
 end)
 row(icons, "Icon tint on/off", function()
-	icons:SetIcon(icons.Icon, not icons.IconTint)
+	icons:SetIconTint(not icons.IconTint)
 	iconStatus.Text = "IconTint = " .. tostring(icons.IconTint)
 end)
 
@@ -242,7 +278,7 @@ lastEvent = label(tabs, "Last event: -")
 local extra = 0
 local added = {}
 
-row(tabs, "Add a tab", function()
+local function addTab()
 	extra += 1
 	local tab = Lucent:CreateTab({ Name = "Extra " .. extra, Icon = iconSources[1][2] })
 	label(tab, "Created at runtime")
@@ -256,6 +292,21 @@ row(tabs, "Add a tab", function()
 		report(tab.Name .. (collapsed and " folded" or " unfolded"))
 	end)
 	table.insert(added, tab)
+end
+
+-- The core window eases to its new height whenever tabs are added or removed.
+row(tabs, "Add a tab", addTab)
+row(tabs, "Add 3 tabs (window grows step by step)", function()
+	for _ = 1, 3 do
+		addTab()
+		task.wait(0.25)
+	end
+end)
+row(tabs, "Remove all added tabs", function()
+	while #added > 0 do
+		Lucent:RemoveTab(table.remove(added))
+		task.wait(0.25)
+	end
 end)
 row(tabs, "Remove the last added tab", function()
 	local tab = table.remove(added)
@@ -296,6 +347,16 @@ row(tabs, "Select next Window sub-tab", function()
 	local current = table.find(subTabs, window:GetSelectedSubTab()) or 0
 	window:SelectSubTab(subTabs[current % #subTabs + 1])
 end)
+local panelWidths = cycle({ 320, 220, 260 })
+row(tabs, "Cycle Window panel width", function()
+	Lucent:GetTab("Window"):SetWidth(panelWidths())
+end)
+local clicks = 0
+local phrases = { "Text fades between changes", "Click again", "Any label can do this", "Animation.SetText" }
+row(tabs, "Animated text: click me", function(button)
+	clicks += 1
+	Animation.SetText(button, phrases[clicks % #phrases + 1])
+end)
 row(tabs, "Rename Appearance <-> Look", function()
 	local tab = Lucent:GetTab("Appearance") or Lucent:GetTab("Look")
 	tab:SetName(tab.Name == "Appearance" and "Look" or "Appearance")
@@ -304,6 +365,9 @@ end)
 -- Signals ------------------------------------------------------------------------------------
 Lucent.VisibleChanged:Connect(function(visible)
 	report(visible and "menu shown" or "menu hidden")
+end)
+Lucent.CollapsedChanged:Connect(function(collapsed)
+	report(collapsed and "core window folded" or "core window unfolded")
 end)
 Lucent.TabAdded:Connect(function(tab)
 	report("tab added: " .. tab.Name)

@@ -85,6 +85,18 @@ function Tab:Toggle()
 	end
 end
 
+-- Animates the panel (and tab row) width.
+function Tab:SetWidth(width, animate)
+	self.Panel:SetWidth(width, animate)
+end
+
+-- Animates between tinted and untinted icons.
+function Tab:SetIconTint(tint)
+	self.IconTint = tint and true or false
+	self.Button.Icon:SetTint(self.IconTint)
+	self.Panel.Icon:SetTint(self.IconTint)
+end
+
 function Tab:SetName(name)
 	self.Name = name
 	self.Button:SetName(name)
@@ -144,9 +156,10 @@ function Tab:SelectSubTab(target)
 		return
 	end
 
+	local previous = self._subTab
 	self._subTab = target
 	for _, subTab in ipairs(self.SubTabs) do
-		subTab:_setSelected(subTab == target)
+		subTab:_setSelected(subTab == target, previous ~= nil)
 	end
 	target.Selected:Fire()
 	self.SubTabChanged:Fire(target)

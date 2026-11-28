@@ -1,9 +1,11 @@
--- Acrylic: builds the glass surface every panel shares (tinted translucent fill, hairline stroke,
--- top-down sheen) and keeps it in sync with the Theme. Acrylic.Blur is the animated background
+-- Acrylic: builds the glass surface every panel shares (translucent fill, light sheen, accent bloom,
+-- specular edge, fading rim) and keeps it in sync with the Theme. Acrylic.Blur is the animated background
 -- blur that eases in behind the panels whenever the menu opens.
 local import = ...
 local Theme = import("Systems/Theme")
 local Blur = import("Systems/Blur")
+local Animation = import("Systems/Animation")
+local Shadow = import("Systems/Shadow")
 
 local Acrylic = {}
 
@@ -12,6 +14,53 @@ Acrylic.Blur = Blur
 -- Returns { Root = CanvasGroup, Stack = Frame, Destroy = fn }.
 -- Root is the glass surface (fade it with GroupTransparency); parent your content into Stack -
 -- an auto-sized vertical list ordered by LayoutOrder.
+--
+-- The glass is four thin layers under the content, all driven by Theme keys:
+--   fill      Surface / SurfaceTransparency - the translucent body (the blurred game shows through)
+--   sheen     SheenTransparency - white light pooling in the top-left corner
+--   tint      TintTransparency - a faint accent bloom in the bottom-right corner
+--   specular  SpecularTransparency - a bright hairline along the top edge
+-- plus a 1px rim (StrokeColor / StrokeTransparency) that is bright at the top-left and fades out.
+local PANEL_RIM = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.3, 0.6),
+	NumberSequenceKeypoint.new(0.7, 0.8),
+	NumberSequenceKeypoint.new(1, 0.35),
+})
+
+-- Strongest at the start, gone at the end; the layer frame's own BackgroundTransparency is the intensity.
+local DIAGONAL = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0),
+	NumberSequenceKeypoint.new(0.5, 0.7),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+local SPECULAR = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 1),
+	NumberSequenceKeypoint.new(0.15, 0.35),
+	NumberSequenceKeypoint.new(0.5, 0),
+	NumberSequenceKeypoint.new(0.85, 0.35),
+	NumberSequenceKeypoint.new(1, 1),
+})
+
+local function layer(root, name, color, rotation, sequence, transparency)
+	local frame = Instance.new("Frame")
+	frame.Name = name
+	frame.Size = UDim2.fromScale(1, 1)
+	frame.BackgroundColor3 = color
+	frame.BackgroundTransparency = transparency
+	frame.BorderSizePixel = 0
+	frame.Active = false
+	frame.ZIndex = 0
+	frame.Parent = root
+
+	local gradient = Instance.new("UIGradient")
+	gradient.Rotation = rotation
+	gradient.Transparency = sequence
+	gradient.Parent = frame
+	return frame
+end
+
 function Acrylic.CreatePanel(parent, properties)
 	local layout = Theme.Layout
 
@@ -36,21 +85,16 @@ function Acrylic.CreatePanel(parent, properties)
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = root
 
-	local sheen = Instance.new("Frame")
-	sheen.Name = "Sheen"
-	sheen.Size = UDim2.fromScale(1, 1)
-	sheen.BackgroundColor3 = Color3.new(1, 1, 1)
-	sheen.BorderSizePixel = 0
-	sheen.ZIndex = 0
-	sheen.Parent = root
+	local rim = Instance.new("UIGradient")
+	rim.Rotation = 35
+	rim.Transparency = PANEL_RIM
+	rim.Parent = stroke
 
-	local gradient = Instance.new("UIGradient")
-	gradient.Rotation = 90
-	gradient.Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, Theme.Get("SheenTransparency")),
-		NumberSequenceKeypoint.new(1, 1),
-	})
-	gradient.Parent = sheen
+	local white = Color3.new(1, 1, 1)
+	local sheen = layer(root, "Sheen", white, 55, DIAGONAL, Theme.Get("SheenTransparency"))
+	local tint = layer(root, "Tint", Theme.Get("Accent"), 235, DIAGONAL, Theme.Get("TintTransparency"))
+	local specular = layer(root, "Specular", white, 0, SPECULAR, Theme.Get("SpecularTransparency"))
+	specular.Size = UDim2.new(1, 0, 0, 1)
 
 	local stack = Instance.new("Frame")
 	stack.Name = "Stack"
@@ -64,30 +108,53 @@ function Acrylic.CreatePanel(parent, properties)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = stack
 
+	-- A UIStroke parented straight to a CanvasGroup is drawn outside the group's canvas, so
+	-- GroupTransparency never reaches it.
+	local strokeBase = Instance.new("NumberValue")
+	strokeBase.Value = Theme.Get("StrokeTransparency")
+	local function syncStroke()
+		stroke.Transparency = 1 - (1 - strokeBase.Value) * (1 - root.GroupTransparency)
+	end
+	syncStroke()
+	local strokeSync = {
+		root:GetPropertyChangedSignal("GroupTransparency"):Connect(syncStroke),
+		strokeBase.Changed:Connect(syncStroke),
+	}
+
 	local connection = Theme.Changed:Connect(function(key)
 		if key == "Surface" then
-			root.BackgroundColor3 = Theme.Get("Surface")
+			Animation.To(root, "Smooth", { BackgroundColor3 = Theme.Get("Surface") })
 		elseif key == "SurfaceTransparency" then
-			root.BackgroundTransparency = Theme.Get("SurfaceTransparency")
+			Animation.To(root, "Smooth", { BackgroundTransparency = Theme.Get("SurfaceTransparency") })
 		elseif key == "StrokeColor" then
-			stroke.Color = Theme.Get("StrokeColor")
+			Animation.To(stroke, "Smooth", { Color = Theme.Get("StrokeColor") })
 		elseif key == "StrokeTransparency" then
-			stroke.Transparency = Theme.Get("StrokeTransparency")
+			Animation.To(strokeBase, "Smooth", { Value = Theme.Get("StrokeTransparency") })
 		elseif key == "SheenTransparency" then
-			gradient.Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, Theme.Get("SheenTransparency")),
-				NumberSequenceKeypoint.new(1, 1),
-			})
+			Animation.To(sheen, "Smooth", { BackgroundTransparency = Theme.Get("SheenTransparency") })
+		elseif key == "TintTransparency" then
+			Animation.To(tint, "Smooth", { BackgroundTransparency = Theme.Get("TintTransparency") })
+		elseif key == "SpecularTransparency" then
+			Animation.To(specular, "Smooth", { BackgroundTransparency = Theme.Get("SpecularTransparency") })
+		elseif key == "Accent" then
+			Animation.To(tint, "Smooth", { BackgroundColor3 = Theme.Get("Accent") })
 		end
 	end)
 
 	root.Parent = parent
+	local shadow = Shadow.new(root)
 
 	return {
 		Root = root,
 		Stack = stack,
+		Shadow = shadow,
 		Destroy = function()
 			connection:Disconnect()
+			for _, sync in ipairs(strokeSync) do
+				sync:Disconnect()
+			end
+			strokeBase:Destroy()
+			shadow:Destroy()
 			root:Destroy()
 		end,
 	}

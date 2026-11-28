@@ -235,7 +235,9 @@ function Icon:_showFallback()
 end
 
 function Icon:_showImage(spec, token)
-	self:_drop()
+	-- The previous content keeps showing until the new image has loaded, then they cross-fade.
+	local previous = self._content
+	self._content, self._image, self._letter, self._outline, self._dot = nil, nil, nil, nil, nil
 
 	local label = Instance.new("ImageLabel")
 	label.Name = "Image"
@@ -243,6 +245,7 @@ function Icon:_showImage(spec, token)
 	label.BackgroundTransparency = 1
 	label.BorderSizePixel = 0
 	label.Image = spec.Image
+	label.ImageTransparency = 1
 	label.ScaleType = Enum.ScaleType.Fit
 	label.ImageColor3 = self._tinted and self._color or Color3.new(1, 1, 1)
 	if spec.RectOffset then
@@ -257,8 +260,29 @@ function Icon:_showImage(spec, token)
 
 	task.spawn(function()
 		local loaded = verify(label)
-		if token == self._token and not loaded then
+		if token ~= self._token then
+			if previous then
+				previous:Destroy()
+			end
+			return
+		end
+		if not loaded then
+			if previous then
+				previous:Destroy()
+			end
 			self:_showFallback()
+			return
+		end
+
+		Animation.To(label, "Smooth", { ImageTransparency = 0 })
+		if previous then
+			if previous:IsA("ImageLabel") then
+				Animation.To(previous, "Smooth", { ImageTransparency = 1 }).Completed:Once(function()
+					previous:Destroy()
+				end)
+			else
+				previous:Destroy()
+			end
 		end
 	end)
 end
@@ -331,9 +355,25 @@ function Icon:SetName(name)
 	end
 end
 
-function Icon:SetSize(size)
+-- Animates the icon between tinted, taking the icon color and untinted, taking its own colors.
+function Icon:SetTint(tint)
+	self._tintDefault = tint and true or false
+	self._tinted = self._tintDefault
+	if self._image then
+		Animation.To(self._image, "Smooth", {
+			ImageColor3 = self._tinted and self._color or Color3.new(1, 1, 1),
+		})
+	end
+end
+
+function Icon:SetSize(size, animate)
 	self._size = size
-	self.Root.Size = UDim2.fromOffset(size, size)
+	local goal = UDim2.fromOffset(size, size)
+	if animate == false then
+		self.Root.Size = goal
+	else
+		Animation.To(self.Root, "Glide", { Size = goal })
+	end
 	if self._letter then
 		self._letter.TextSize = math.floor(size * 0.62)
 	end

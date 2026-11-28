@@ -5,7 +5,9 @@ local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
+local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
+local Textures = import("Assets/Textures")
 
 local PAGE_ORDER = 1000000 -- pages sort after the tab's own (shared) elements
 
@@ -26,13 +28,11 @@ function SubTab.new(tab, config, order)
 	self._janitor = Janitor.new()
 	self._selected = false
 	self._hover = false
+	self._pageToken = 0
 
 	local button = Instance.new("TextButton")
 	button.Name = "SubTab_" .. self.Name
 	button.Size = UDim2.fromOffset(0, 26)
-	button.AutomaticSize = Enum.AutomaticSize.X
-	button.BackgroundColor3 = Theme.Get("Highlight")
-	button.BackgroundTransparency = 1
 	button.BorderSizePixel = 0
 	button.AutoButtonColor = false
 	button.Text = ""
@@ -44,6 +44,8 @@ function SubTab.new(tab, config, order)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, Theme.Layout.RowCorner - 1)
 	corner.Parent = button
+
+	self._glass = self._janitor:Add(Glass.Apply(button)) -- The selected sub-tab is the brightest one (its underline carries the accent).
 
 	-- Content holder: the layout is placed here so the underline can sit freely on the button.
 	local holder = Instance.new("Frame")
@@ -65,6 +67,13 @@ function SubTab.new(tab, config, order)
 	padding.PaddingLeft = UDim.new(0, 10)
 	padding.PaddingRight = UDim.new(0, 10)
 	padding.Parent = holder
+
+	-- The button is sized from its content.
+	local function fitButton()
+		button.Size = UDim2.fromOffset(holder.AbsoluteSize.X, 26)
+	end
+	self._janitor:Add(holder:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitButton))
+	fitButton()
 
 	if config.Icon ~= nil then
 		self._icon = Icons.new(holder, {
@@ -90,13 +99,13 @@ function SubTab.new(tab, config, order)
 	label.Parent = holder
 	self.Label = label
 
+	-- The selection line grows outward from the bottom center of the button, with a soft glow.
 	local underline = Instance.new("Frame")
 	underline.Name = "Underline"
-	underline.Size = UDim2.new(1, -20, 0, 2)
+	underline.Size = UDim2.new(0, 0, 0, 2)
 	underline.AnchorPoint = Vector2.new(0.5, 1)
 	underline.Position = UDim2.new(0.5, 0, 1, -1)
 	underline.BackgroundColor3 = Theme.Get("Accent")
-	underline.BackgroundTransparency = 1
 	underline.BorderSizePixel = 0
 	underline.Parent = button
 	self._underline = underline
@@ -105,11 +114,19 @@ function SubTab.new(tab, config, order)
 	underlineCorner.CornerRadius = UDim.new(1, 0)
 	underlineCorner.Parent = underline
 
+	local glow = Textures.NewGlow(underline, 0.3)
+	glow.ImageColor3 = Theme.Get("Accent")
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.new(1, 19, 1, 19)
+	self._glow = glow
+
 	-- The page: a vertical list the developer parents elements into.
-	local page = Instance.new("Frame")
+	local page = Instance.new("CanvasGroup")
 	page.Name = "Page_" .. self.Name
 	page.Size = UDim2.new(1, 0, 0, 0)
 	page.AutomaticSize = Enum.AutomaticSize.Y
+	page.GroupTransparency = 1
 	page.BackgroundTransparency = 1
 	page.BorderSizePixel = 0
 	page.LayoutOrder = PAGE_ORDER + order
@@ -120,7 +137,7 @@ function SubTab.new(tab, config, order)
 
 	local pageLayout = Instance.new("UIListLayout")
 	pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	pageLayout.Padding = UDim.new(0, 2)
+	pageLayout.Padding = UDim.new(0, 4)
 	pageLayout.Parent = page
 
 	self._janitor:Add(button.MouseEnter:Connect(function()
@@ -138,7 +155,10 @@ function SubTab.new(tab, config, order)
 	self._janitor:Add(Theme.Changed:Connect(function(key)
 		if key == "Accent" then
 			Animation.To(underline, "Smooth", { BackgroundColor3 = Theme.Get("Accent") })
-		elseif key == "Text" or key == "TextMuted" or key == "HoverTransparency" then
+			Animation.To(glow, "Smooth", { ImageColor3 = Theme.Get("Accent") })
+		elseif key == "GlowTransparency" and self._selected then
+			Animation.To(glow, "Smooth", { ImageTransparency = Theme.Get("GlowTransparency") })
+		elseif key == "Text" or key == "TextMuted" then
 			self:_applyVisuals()
 		elseif key == "Font" then
 			label.Font = Theme.Get("Font")
@@ -158,17 +178,58 @@ function SubTab:_applyVisuals()
 		self._icon:SetColor(color, "Fast")
 	end
 
-	local hover = Theme.Get("HoverTransparency")
-	local background = active and hover or (self._hover and (hover + (1 - hover) * 0.5) or 1)
-	Animation.To(self.Button, "Fast", { BackgroundTransparency = background })
-	Animation.To(self._underline, "Smooth", { BackgroundTransparency = active and 0 or 1 })
+	self._glass:SetHover(self._hover)
+	self._glass:SetActive(active)
+end
+
+-- The line grows from the middle outward on select and collapses back to the middle on deselect.
+function SubTab:_applyLine(instant)
+	local active = self._selected
+	local preset = instant and "Instant" or (active and "Line" or "LineOut")
+	Animation.To(self._underline, preset, {
+		Size = active and UDim2.new(1, -20, 0, 2) or UDim2.new(0, 0, 0, 2),
+	})
+	Animation.To(self._glow, instant and "Instant" or (active and "Line" or "LineOut"), {
+		ImageTransparency = active and Theme.Get("GlowTransparency") or 1,
+	})
 end
 
 -- Called by the Tab; use Tab:SelectSubTab(...) / SubTab:Select() instead.
-function SubTab:_setSelected(selected)
+-- animate: true when another page was showing, so the old page fades out before this one fades in.
+function SubTab:_setSelected(selected, animate)
 	self._selected = selected
-	self.Page.Visible = selected
+	self._pageToken += 1
+	local token = self._pageToken
+	local page = self.Page
+
 	self:_applyVisuals()
+	self:_applyLine(not animate and not selected)
+
+	if selected then
+		local function reveal()
+			if token ~= self._pageToken then
+				return
+			end
+			page.Visible = true
+			Animation.To(page, animate and "Page" or "Instant", { GroupTransparency = 0 })
+		end
+		if animate then
+			task.delay(0.1, reveal)
+		else
+			reveal()
+		end
+	elseif page.Visible then
+		if animate then
+			Animation.To(page, "PageOut", { GroupTransparency = 1 }).Completed:Once(function()
+				if token == self._pageToken then
+					page.Visible = false
+				end
+			end)
+		else
+			page.Visible = false
+			page.GroupTransparency = 1
+		end
+	end
 end
 
 -- The Frame elements (buttons, toggles, sliders...) for this page should be parented to.
@@ -186,7 +247,7 @@ end
 
 function SubTab:SetName(name)
 	self.Name = name
-	self.Label.Text = name
+	Animation.SetText(self.Label, name)
 	self.Button.Name = "SubTab_" .. name
 	self.Page.Name = "Page_" .. name
 	if self._icon then

@@ -4,6 +4,7 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
+local Glass = import("Systems/Glass")
 local Draggable = import("Systems/Draggable")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
@@ -80,6 +81,7 @@ function TabPanel.new(tab, window)
 	divider.BackgroundTransparency = 1
 	divider.BorderSizePixel = 0
 	divider.Parent = header
+	Glass.FadeDivider(divider)
 	self._divider = divider
 
 	-- Body (clipped; its height is what animates) --------------------------------------------
@@ -104,7 +106,7 @@ function TabPanel.new(tab, window)
 
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 2)
+	list.Padding = UDim.new(0, 4) -- glass rows need some space between their rims
 	list.Parent = content
 	self._list = list
 
@@ -118,7 +120,7 @@ function TabPanel.new(tab, window)
 	-- Strip for sub-tab buttons; only shown once the tab has a sub-tab (see Tab:AddSubTab).
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "SubTabs"
-	strip.Size = UDim2.new(1, 0, 0, 30)
+	strip.Size = UDim2.new(1, 0, 0, 36)
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
 	strip.ScrollBarThickness = 0
@@ -132,15 +134,19 @@ function TabPanel.new(tab, window)
 
 	local stripLayout = Instance.new("UIListLayout")
 	stripLayout.FillDirection = Enum.FillDirection.Horizontal
-	stripLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+	stripLayout.VerticalAlignment = Enum.VerticalAlignment.Top
 	stripLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	stripLayout.Padding = UDim.new(0, 4)
 	stripLayout.Parent = strip
 
+	local stripPadding = Instance.new("UIPadding")
+	stripPadding.PaddingTop = UDim.new(0, 3)
+	stripPadding.Parent = strip
+
 	-- Content grew/shrank (elements added, dropdown opened...): follow it smoothly while open.
 	local function onContentChanged()
 		if self.Shown and not self.Collapsed then
-			self:_sync("Fast")
+			self:_sync("Smooth")
 		end
 	end
 	self._janitor:Add(content:GetPropertyChangedSignal("AbsoluteSize"):Connect(onContentChanged))
@@ -266,8 +272,17 @@ function TabPanel:SetCollapsed(collapsed)
 	self.CollapsedChanged:Fire(collapsed)
 end
 
+function TabPanel:SetWidth(width, animate)
+	local goal = UDim2.fromOffset(width, 0)
+	if animate == false then
+		self.Root.Size = goal
+	else
+		Animation.To(self.Root, "Glide", { Size = goal })
+	end
+end
+
 function TabPanel:SetName(name)
-	self.Title.Text = name
+	Animation.SetText(self.Title, name)
 	self.Root.Name = "Panel_" .. name
 end
 

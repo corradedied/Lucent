@@ -1,66 +1,53 @@
--- Chevron: the right-facing arrow drawn from two rounded bars (no font or asset needed).
+-- Chevron: the right-facing arrow on tab rows and panel headers via the Lucide "chevron-right" image
 -- Rotating it 90 degrees turns it into a down arrow, which is how open tabs are shown.
 local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
+local Icons = import("Assets/Icons")
 
 local Chevron = {}
 Chevron.__index = Chevron
+
+Chevron.Asset = "rbxassetid://10709791437"
 
 -- properties: Color, Position, AnchorPoint, Rotation
 function Chevron.new(parent, properties)
 	local self = setmetatable({}, Chevron)
 
-	local root = Instance.new("Frame")
+	-- Icons.new handles loading, tinting and the fade-in. If the asset ever fails to load, it falls
+	-- back to a small dot instead of an empty slot.
+	self._icon = Icons.new(parent, {
+		Icon = Chevron.Asset,
+		Name = "Chevron",
+		Size = Theme.Layout.IconSize,
+		Color = properties.Color or Theme.Get("TextMuted"),
+		AnchorPoint = properties.AnchorPoint or Vector2.new(0.5, 0.5),
+		Position = properties.Position or UDim2.fromScale(0.5, 0.5),
+		Fallback = "dot",
+	})
+
+	local root = self._icon.Root
 	root.Name = "Chevron"
-	root.Size = UDim2.fromOffset(14, 14)
-	root.AnchorPoint = properties.AnchorPoint or Vector2.new(0.5, 0.5)
-	root.Position = properties.Position or UDim2.fromScale(0.5, 0.5)
 	root.Rotation = properties.Rotation or 0
-	root.BackgroundTransparency = 1
-	root.BorderSizePixel = 0
-	root.Parent = parent
-
 	self.Root = root
-	self._arms = {}
-
-	local color = properties.Color or Theme.Get("TextMuted")
-	for _, arm in ipairs({ { y = 4.5, rotation = 45 }, { y = 9.5, rotation = -45 } }) do
-		local bar = Instance.new("Frame")
-		bar.Size = UDim2.fromOffset(7, 2)
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Position = UDim2.fromOffset(7, arm.y)
-		bar.Rotation = arm.rotation
-		bar.BackgroundColor3 = color
-		bar.BorderSizePixel = 0
-		bar.Parent = root
-
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(1, 0)
-		corner.Parent = bar
-
-		table.insert(self._arms, bar)
-	end
 
 	return self
 end
 
 function Chevron:SetRotation(degrees, animate)
 	if animate == false then
-		self.Root.Rotation = degrees
+		Animation.Snap(self.Root, { Rotation = degrees })
 	else
 		Animation.To(self.Root, "Smooth", { Rotation = degrees })
 	end
 end
 
 function Chevron:SetColor(color)
-	for _, bar in ipairs(self._arms) do
-		Animation.To(bar, "Fast", { BackgroundColor3 = color })
-	end
+	self._icon:SetColor(color, "Fast")
 end
 
 function Chevron:Destroy()
-	self.Root:Destroy()
+	self._icon:Destroy()
 end
 
 return Chevron

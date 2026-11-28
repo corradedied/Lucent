@@ -44,6 +44,40 @@ local tab = Lucent:CreateTab({ Name = "Combat", Icon = "Lucent/assets/logo.png",
 
 `Example.lua` in the repository root demonstrates the options and APIs the library currently has.
 
+## Sub-tabs
+
+A tab can hold several pages. A strip under the panel header switches between them; the selected one gets a glowing underline that grows from the center.
+
+```lua
+local combat = Lucent:CreateTab({ Name = "Combat" })
+local aim = combat:AddSubTab({ Name = "Aim" })
+local visuals = combat:AddSubTab({ Name = "Visuals", Icon = "Lucent/assets/logo.png", IconTint = false })
+
+aim:GetContainer()             -- page-specific elements go here
+combat:GetContainer()          -- elements here show on every page
+combat:SelectSubTab("Visuals") -- or visuals:Select()
+```
+
+Also available: `GetSubTab`, `GetSubTabs`, `GetSelectedSubTab`, `RemoveSubTab`, the `Tab.SubTabChanged` / `SubTab.Selected` signals and `SubTab:SetName` / `SetIcon`.
+
+## Animations
+
+Everything that changes animates by default; pass `false` as the last argument to snap instead.
+
+```lua
+Lucent:SetWidth(300)                -- the core window eases to its new width
+Lucent:SetPosition(Vector2.new(300, 140))
+Lucent:SetLogoSize(56)              -- header, logo and text re-layout together
+Lucent:SetLogoTint(true)            -- logo fades to the accent color
+Lucent:SetTitle("Prism")            -- text fades out, swaps, fades in
+tab:SetWidth(320)
+tab:SetIconTint(false)
+tab:SelectSubTab("Visuals")         -- old page fades out, new one fades in while the panel resizes
+Lucent.Animation.SetText(anyTextLabel, "New text")
+```
+
+Panels get drop shadows and key elements a soft glow; adjust them with the Theme keys `ShadowTransparency`, `ShadowSize`, `ShadowOffset`, `ShadowColor` and `GlowTransparency` (set transparency to `1` to disable it).
+
 ## Icons
 
 `Icon` (tabs and the window `Logo`) accepts:

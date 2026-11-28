@@ -4,11 +4,13 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
+local Glass = import("Systems/Glass")
 local Draggable = import("Systems/Draggable")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Services = import("Systems/Services")
 local Icons = import("Assets/Icons")
+local Textures = import("Assets/Textures")
 local Tab = import("Core/Tab")
 
 local Window = {}
@@ -56,10 +58,13 @@ function Window.new(gui, config)
 	self.TabAdded = Signal.new()
 	self.TabRemoved = Signal.new()
 	self.VisibleChanged = Signal.new() -- (visible)
+	self.CollapsedChanged = Signal.new() -- (collapsed)
 	self._order = 0
-	self._z = 1
+	self._z = 2
 	self._janitor = Janitor.new()
 	self._visible = false
+	self._collapsed = false
+	self._bodyGoal = 0 -- the height the body is currently tweening towards
 	self._fadeToken = 0
 	self._title = config.Title or "Lucent"
 	self._subtitle = config.Subtitle
@@ -81,7 +86,7 @@ function Window.new(gui, config)
 	})
 	self._janitor:Add(panel)
 	self.Root = panel.Root
-	self.Root.ZIndex = 1
+	self.Root.ZIndex = 2 -- the shadow sits one layer below
 	self.Root.Active = true
 
 	-- Header: logo + title/subtitle. Dragging it moves the whole core window.
@@ -141,22 +146,34 @@ function Window.new(gui, config)
 	divider.BorderSizePixel = 0
 	divider.LayoutOrder = 2
 	divider.Parent = panel.Stack
+	Glass.FadeDivider(divider)
 	self._divider = divider
 
-	-- Vertical list of tab rows.
+	-- Body (clipped - its height is what animates, as in TabPanel). The window is as tall as its
+	-- header plus this body, so tweening the body tweens the whole window.
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.Size = UDim2.new(1, 0, 0, 0)
+	body.BackgroundTransparency = 1
+	body.BorderSizePixel = 0
+	body.ClipsDescendants = true
+	body.LayoutOrder = 3
+	body.Parent = panel.Stack
+	self._body = body
+
+	-- Vertical list of tab rows. It sizes itself to its rows; the body above eases to match.
 	local list = Instance.new("Frame")
 	list.Name = "Tabs"
 	list.Size = UDim2.new(1, 0, 0, 0)
 	list.AutomaticSize = Enum.AutomaticSize.Y
 	list.BackgroundTransparency = 1
 	list.BorderSizePixel = 0
-	list.LayoutOrder = 3
-	list.Parent = panel.Stack
+	list.Parent = body
 	self._list = list
 
 	local listLayout = Instance.new("UIListLayout")
 	listLayout.SortOrder = Enum.SortOrder.LayoutOrder
-	listLayout.Padding = UDim.new(0, 2)
+	listLayout.Padding = UDim.new(0, 4)
 	listLayout.Parent = list
 
 	local padding = Instance.new("UIPadding")
@@ -166,9 +183,17 @@ function Window.new(gui, config)
 	padding.PaddingRight = UDim.new(0, layout.Padding)
 	padding.Parent = list
 
-	self:SetTitle(self._title)
-	self:SetSubtitle(self._subtitle)
-	self:SetLogo(self._logoSource)
+	-- Tabs added/removed: follow the list's new height smoothly while the window is unfolded. Width
+	-- changes fire this signal too, so only react when the height itself differs from the goal.
+	self._janitor:Add(list:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if self._visible and not self._collapsed and math.abs(list.AbsoluteSize.Y - self._bodyGoal) > 0.5 then
+			self:_syncBody("Smooth")
+		end
+	end))
+
+	self:SetTitle(self._title, false)
+	self:SetSubtitle(self._subtitle, false)
+	self:SetLogo(self._logoSource, nil, false)
 
 	self._drag = Draggable.new(header, self.Root, {
 		Bounds = gui,
@@ -192,6 +217,7 @@ function Window.new(gui, config)
 		if key == "Accent" then
 			if self._logo then
 				self._logo:SetColor(Theme.Get("Accent"), "Smooth")
+				Animation.To(self._logoGlow, "Smooth", { ImageColor3 = Theme.Get("Accent") })
 			end
 		elseif key == "Text" then
 			Animation.To(title, "Smooth", { TextColor3 = Theme.Get("Text") })
@@ -203,7 +229,7 @@ function Window.new(gui, config)
 			subtitle.Font = Theme.Get("Font")
 		elseif key == "StrokeColor" then
 			divider.BackgroundColor3 = Theme.Get("StrokeColor")
-		elseif key == "DividerTransparency" then
+		elseif key == "DividerTransparency" and not self._collapsed then
 			divider.BackgroundTransparency = Theme.Get("DividerTransparency")
 		end
 	end))
@@ -219,7 +245,8 @@ end
 
 -- Header ----------------------------------------------------------------------------------------
 
-function Window:_layoutHeader()
+-- animate: false snaps; anything else eases the header to its new layout.
+function Window:_layoutHeader(animate)
 	local layout = Theme.Layout
 	local hasLogo = self._logo ~= nil
 	local hasSubtitle = self._subtitle ~= nil and self._subtitle ~= ""
@@ -230,40 +257,66 @@ function Window:_layoutHeader()
 	elseif hasSubtitle then
 		height = math.max(height, 52)
 	end
-	self._header.Size = UDim2.new(1, 0, 0, height)
 
 	local textX = hasLogo and (14 + self._logoSize + 12) or 16
-	self._textHolder.Position = UDim2.fromOffset(textX, 0)
-	self._textHolder.Size = UDim2.new(1, -(textX + 12), 1, 0)
-	self._subtitleLabel.Visible = hasSubtitle
+	local goals = {
+		[self._header] = { Size = UDim2.new(1, 0, 0, height) },
+		[self._textHolder] = {
+			Position = UDim2.fromOffset(textX, 0),
+			Size = UDim2.new(1, -(textX + 12), 1, 0),
+		},
+		[self._subtitleLabel] = { Size = UDim2.new(1, 0, 0, hasSubtitle and (layout.SubtitleSize + 3) or 0) },
+	}
+	for object, properties in pairs(goals) do
+		if animate == false then
+			for property, value in pairs(properties) do
+				object[property] = value
+			end
+		else
+			Animation.To(object, "Glide", properties)
+		end
+	end
 end
 
-function Window:SetTitle(text)
+function Window:SetTitle(text, animate)
 	self._title = tostring(text or "")
-	self._titleLabel.Text = string.upper(self._title)
+	Animation.SetText(self._titleLabel, string.upper(self._title), animate == false)
 	if self._logo then
 		self._logo:SetName(self._title)
 	end
 end
 
-function Window:SetSubtitle(text)
+function Window:SetSubtitle(text, animate)
 	if text == false then
 		text = nil
 	end
+	local label = self._subtitleLabel
+	local hadSubtitle = self._subtitle ~= nil and self._subtitle ~= ""
 	self._subtitle = text and tostring(text) or nil
-	self._subtitleLabel.Text = self._subtitle or ""
-	self:_layoutHeader()
+
+	if self._subtitle then
+		if hadSubtitle then
+			Animation.SetText(label, self._subtitle, animate == false)
+		else
+			label.Text = self._subtitle
+			Animation.To(label, animate == false and "Instant" or "Smooth", { TextTransparency = 0 })
+		end
+	else
+		Animation.To(label, animate == false and "Instant" or "Smooth", { TextTransparency = 1 })
+	end
+	self:_layoutHeader(animate)
 end
 
--- Any icon source (see Assets/Icons). false/nil-like removes the logo.
-function Window:SetLogo(source, tint)
+-- Any icon source (see Assets/Icons). false removes the logo.
+function Window:SetLogo(source, tint, animate)
 	self._logoSource = source
 	if source == false then
 		if self._logo then
 			self._logo:Destroy()
 			self._logo = nil
+			self._logoGlow = nil
 		end
-		self:_layoutHeader()
+		self:_layoutHeader(animate)
 		return
 	end
 
@@ -279,18 +332,35 @@ function Window:SetLogo(source, tint)
 			Position = UDim2.new(0, 14, 0.5, 0),
 		})
 		self._logo.Root.Name = "Logo"
+
+		-- A faint accent halo behind the logo.
+		local glow = Textures.NewGlow(self._logo.Root, 0.3)
+		glow.ImageColor3 = Theme.Get("Accent")
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = UDim2.fromScale(0.5, 0.5)
+		glow.Size = UDim2.new(1, 19, 1, 19)
+		glow.ZIndex = 0
+		Animation.To(glow, animate == false and "Instant" or "Smooth", { ImageTransparency = 0.78 })
+		self._logoGlow = glow
 	else
 		self._logo:Set(source, self._title, tint == true)
 	end
-	self:_layoutHeader()
+	self:_layoutHeader(animate)
 end
 
-function Window:SetLogoSize(size)
+function Window:SetLogoSize(size, animate)
 	self._logoSize = math.clamp(size, 16, 96)
 	if self._logo then
-		self._logo:SetSize(self._logoSize)
+		self._logo:SetSize(self._logoSize, animate)
 	end
-	self:_layoutHeader()
+	self:_layoutHeader(animate)
+end
+
+-- Animates the logo between keeping its own colors (false) and taking the accent color (true).
+function Window:SetLogoTint(tint)
+	if self._logo then
+		self._logo:SetTint(tint)
+	end
 end
 
 -- Window ----------------------------------------------------------------------------------------
@@ -316,16 +386,54 @@ function Window:GetTab(name)
 	return nil
 end
 
-function Window:SetPosition(position)
-	self.Root.Position = UDim2.fromOffset(position.X, position.Y)
+function Window:SetPosition(position, animate)
+	local goal = UDim2.fromOffset(position.X, position.Y)
+	if animate == false then
+		Animation.Snap(self.Root, { Position = goal })
+	else
+		Animation.To(self.Root, "Glide", { Position = goal })
+	end
 end
 
 function Window:GetPosition()
 	return Vector2.new(self.Root.Position.X.Offset, self.Root.Position.Y.Offset)
 end
 
-function Window:SetWidth(width)
-	self.Root.Size = UDim2.fromOffset(width, 0)
+function Window:SetWidth(width, animate)
+	local goal = UDim2.fromOffset(width, 0)
+	if animate == false then
+		Animation.Snap(self.Root, { Size = goal })
+	else
+		Animation.To(self.Root, "Glide", { Size = goal })
+	end
+end
+
+-- Folds the tab list up into the header (true) or unfolds it again (false).
+function Window:SetCollapsed(collapsed, animate)
+	collapsed = collapsed and true or false
+	if collapsed == self._collapsed then
+		return
+	end
+	self._collapsed = collapsed
+
+	-- The divider under the header belongs to the body: it fades out with it.
+	local divider = { BackgroundTransparency = collapsed and 1 or Theme.Get("DividerTransparency") }
+	if animate == false then
+		Animation.Snap(self._divider, divider)
+		self:_syncBody(false)
+	else
+		Animation.To(self._divider, "Smooth", divider)
+		self:_syncBody(collapsed and "Collapse" or "Expand")
+	end
+	self.CollapsedChanged:Fire(collapsed)
+end
+
+function Window:IsCollapsed()
+	return self._collapsed
+end
+
+function Window:ToggleCollapsed(animate)
+	self:SetCollapsed(not self._collapsed, animate)
 end
 
 function Window:SetDraggable(enabled)
@@ -338,7 +446,7 @@ end
 
 -- Brings a window/panel above everything else.
 function Window:Raise(guiObject)
-	self._z += 1
+	self._z += 2 -- every panel owns two layers: its shadow and itself
 	guiObject.ZIndex = self._z
 end
 
@@ -348,6 +456,18 @@ function Window:IsVisible()
 	return self._visible
 end
 
+-- Eases the body to its target height: preset is an Animation preset name, or false to snap.
+function Window:_syncBody(preset)
+	local height = (self._visible and not self._collapsed) and self._list.AbsoluteSize.Y or 0
+	self._bodyGoal = height
+	local goal = { Size = UDim2.new(1, 0, 0, height) }
+	if preset == false then
+		Animation.Snap(self._body, goal)
+	else
+		Animation.To(self._body, preset or "Smooth", goal)
+	end
+end
+
 function Window:_presentCore()
 	self._fadeToken += 1
 	local token = self._fadeToken
@@ -355,8 +475,10 @@ function Window:_presentCore()
 	if self._visible then
 		self.Root.Visible = true
 		Animation.To(self.Root, "Show", { GroupTransparency = 0 })
+		self:_syncBody("Expand") -- unfolds downward from the header while it fades in
 	else
 		local fade = Animation.To(self.Root, "Hide", { GroupTransparency = 1 })
+		self:_syncBody("Collapse") -- folds back up into the header while it fades out
 		fade.Completed:Once(function(state)
 			if state == Enum.PlaybackState.Completed and token == self._fadeToken then
 				self.Root.Visible = false
@@ -465,6 +587,7 @@ function Window:Destroy()
 	self.TabAdded:Destroy()
 	self.TabRemoved:Destroy()
 	self.VisibleChanged:Destroy()
+	self.CollapsedChanged:Destroy()
 	self._fadeToken += 1
 	self._janitor:Cleanup()
 end

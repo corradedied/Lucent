@@ -67,6 +67,7 @@ end
 local Container = import("Systems/Container")
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
+local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
 local Window = import("Core/Window")
 
@@ -75,10 +76,11 @@ if type(config.Theme) == "table" then
 end
 
 local Lucent = {
-	Version = "0.2.0",
+	Version = "0.2.1",
 	Theme = Theme,
 	Icons = Icons,
 	Animation = Animation,
+	Glass = Glass,
 }
 
 Lucent.Gui = Container.Create()
@@ -98,6 +100,7 @@ Lucent.Window = Window.new(Lucent.Gui, {
 
 -- Signals, re-exported for convenience.
 Lucent.VisibleChanged = Lucent.Window.VisibleChanged
+Lucent.CollapsedChanged = Lucent.Window.CollapsedChanged
 Lucent.TabAdded = Lucent.Window.TabAdded
 Lucent.TabRemoved = Lucent.Window.TabRemoved
 
@@ -109,8 +112,9 @@ end
 -- Lucent:Show() == Lucent.Window:Show(), and so on.
 for _, name in ipairs({
 	"Show", "Hide", "Toggle", "SetVisible", "IsVisible",
-	"SetTitle", "SetSubtitle", "SetLogo", "SetLogoSize",
+	"SetTitle", "SetSubtitle", "SetLogo", "SetLogoSize", "SetLogoTint",
 	"SetPosition", "GetPosition", "SetWidth", "SetDraggable", "IsDraggable",
+	"SetCollapsed", "ToggleCollapsed", "IsCollapsed",
 	"SetToggleKey", "GetToggleKey", "SetBlur", "SetBlurSize",
 	"GetTab", "GetTabs", "RemoveTab",
 }) do
