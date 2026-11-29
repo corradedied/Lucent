@@ -1,11 +1,12 @@
--- Window: the core window. Always present; lists every tab vertically, owns tab creation and
--- the menu's visibility (toggle key, fade, animated background blur).
+-- Window: the core window (the "navigation"). Lists every tab vertically, owns tab creation and
+-- the menu's visibility (toggle key, fade, animated background blur). Built by Lucent:CreateNavigation.
 local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
 local Glass = import("Systems/Glass")
 local Draggable = import("Systems/Draggable")
+local Cursor = import("Systems/Cursor")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Services = import("Systems/Services")
@@ -40,11 +41,16 @@ local function toKeyCode(key)
 end
 
 -- config (all optional):
---   Title, Subtitle -> header text (the title is shown in capitals)
+--   Title, Subtitle -> header text
 --   Logo -> any icon source (see Assets/Icons); false hides it; default is the Lucent mark
 --   LogoSize -> logo size in pixels (default Theme.Layout.LogoSize)
 --   Position (Vector2), Width (number)
+--   Compact                icons only: the header shows just the logo and every tab row just its icon, and the
+--                          window narrows to fit (default false; see SetCompact)
 --   Draggable              default true
+--   UnlockCursor           unlock and show the mouse while the menu is open (default true)
+--   DragSmoothing          how tightly windows follow the pointer while dragging (default 20; higher is tighter,
+--                          0 or false drags instantly)
 --   ToggleKey              Enum.KeyCode or its name; false disables the hotkey (default RightShift)
 --   Visible                default true
 --   Blur, BlurSize         animated background blur while open (default true / Theme "BlurSize")
@@ -59,11 +65,16 @@ function Window.new(gui, config)
 	self.TabRemoved = Signal.new()
 	self.VisibleChanged = Signal.new() -- (visible)
 	self.CollapsedChanged = Signal.new() -- (collapsed)
+	self.CompactChanged = Signal.new() -- (compact)
+	self.Destroyed = Signal.new()
+	self._destroyed = false
 	self._order = 0
 	self._z = 2
 	self._janitor = Janitor.new()
 	self._visible = false
 	self._collapsed = false
+	self._compact = config.Compact == true
+	self._width = config.Width or layout.PanelWidth -- the width used while not compact
 	self._bodyGoal = 0 -- the height the body is currently tweening towards
 	self._fadeToken = 0
 	self._title = config.Title or "Lucent"
@@ -74,6 +85,10 @@ function Window.new(gui, config)
 	end
 	self._logoSize = config.LogoSize or layout.LogoSize
 	self._toggleKey = toKeyCode(config.ToggleKey)
+	self._dragSmoothing = config.DragSmoothing -- nil = Draggable's default
+	self._unlockCursor = config.UnlockCursor ~= false
+	self._cursor = Cursor.new()
+	self._janitor:Add(self._cursor)
 
 	self.Blur = Acrylic.Blur.new(gui, { Enabled = config.Blur ~= false, Size = config.BlurSize })
 	self._janitor:Add(self.Blur)
@@ -99,10 +114,11 @@ function Window.new(gui, config)
 	header.Parent = panel.Stack
 	self._header = header
 
-	local textHolder = Instance.new("Frame")
+	local textHolder = Instance.new("CanvasGroup") -- a group so the title block fades out as one in compact mode
 	textHolder.Name = "Text"
 	textHolder.BackgroundTransparency = 1
 	textHolder.BorderSizePixel = 0
+	textHolder.GroupTransparency = self._compact and 1 or 0
 	textHolder.Parent = header
 	self._textHolder = textHolder
 
@@ -198,6 +214,9 @@ function Window.new(gui, config)
 	self._drag = Draggable.new(header, self.Root, {
 		Bounds = gui,
 		Enabled = config.Draggable ~= false,
+		Smoothing = function()
+			return self._dragSmoothing
+		end,
 		OnBegan = function()
 			self:Raise(self.Root)
 		end,
@@ -245,11 +264,30 @@ end
 
 -- Header ----------------------------------------------------------------------------------------
 
+-- Width of the core window in compact mode: wide enough for the logo (or a lettered badge) plus margins.
+function Window:_compactWidth()
+	local layout = Theme.Layout
+	local logoSpan = self._logo and (self._logoSize + 28) or 0
+	return math.max(logoSpan, layout.RowHeight + layout.Padding * 2 + 8)
+end
+
+-- Eases the window to its current width: the compact width or the regular one.
+function Window:_applyWidth(animate)
+	local width = self._compact and self:_compactWidth() or self._width
+	local goal = { Size = UDim2.fromOffset(width, 0) }
+	if animate == false then
+		Animation.Snap(self.Root, goal)
+	else
+		Animation.To(self.Root, "Glide", goal)
+	end
+end
+
 -- animate: false snaps; anything else eases the header to its new layout.
 function Window:_layoutHeader(animate)
 	local layout = Theme.Layout
+	local compact = self._compact
 	local hasLogo = self._logo ~= nil
-	local hasSubtitle = self._subtitle ~= nil and self._subtitle ~= ""
+	local hasSubtitle = not compact and self._subtitle ~= nil and self._subtitle ~= ""
 
 	local height = layout.HeaderHeight
 	if hasLogo then
@@ -258,7 +296,7 @@ function Window:_layoutHeader(animate)
 		height = math.max(height, 52)
 	end
 
-	local textX = hasLogo and (14 + self._logoSize + 12) or 16
+	local textX = (hasLogo and not compact) and (14 + self._logoSize + 12) or 16
 	local goals = {
 		[self._header] = { Size = UDim2.new(1, 0, 0, height) },
 		[self._textHolder] = {
@@ -267,20 +305,27 @@ function Window:_layoutHeader(animate)
 		},
 		[self._subtitleLabel] = { Size = UDim2.new(1, 0, 0, hasSubtitle and (layout.SubtitleSize + 3) or 0) },
 	}
+	if hasLogo then
+		-- Left-aligned next to the title or centered over the icon column in compact mode.
+		goals[self._logo.Root] = {
+			Position = compact and UDim2.new(0.5, -math.floor(self._logoSize / 2), 0.5, 0) or UDim2.new(0, 14, 0.5, 0),
+		}
+	end
 	for object, properties in pairs(goals) do
 		if animate == false then
-			for property, value in pairs(properties) do
-				object[property] = value
-			end
+			Animation.Snap(object, properties)
 		else
 			Animation.To(object, "Glide", properties)
 		end
+	end
+	if compact then
+		self:_applyWidth(animate) -- a logo or logo-size change can change the compact width
 	end
 end
 
 function Window:SetTitle(text, animate)
 	self._title = tostring(text or "")
-	Animation.SetText(self._titleLabel, string.upper(self._title), animate == false)
+	Animation.SetText(self._titleLabel, self._title, animate == false)
 	if self._logo then
 		self._logo:SetName(self._title)
 	end
@@ -399,13 +444,41 @@ function Window:GetPosition()
 	return Vector2.new(self.Root.Position.X.Offset, self.Root.Position.Y.Offset)
 end
 
+-- The width used while the window is not compact since compact mode picks its own width based on the current content.
 function Window:SetWidth(width, animate)
-	local goal = UDim2.fromOffset(width, 0)
-	if animate == false then
-		Animation.Snap(self.Root, { Size = goal })
-	else
-		Animation.To(self.Root, "Glide", { Size = goal })
+	self._width = width
+	if not self._compact then
+		self:_applyWidth(animate)
 	end
+end
+
+-- Compact mode: only icons. The header keeps just the logo, every tab row keeps just its icon, and the
+-- window narrows.
+function Window:SetCompact(compact, animate)
+	compact = compact and true or false
+	if compact == self._compact then
+		return
+	end
+	self._compact = compact
+
+	Animation.To(self._textHolder, animate == false and "Instant" or "Smooth", { GroupTransparency = compact and 1 or 0 })
+	if not compact then
+		-- If the subtitle's height is folded away while compact, use _layoutHeader to restore.
+		self:_applyWidth(animate)
+	end
+	self:_layoutHeader(animate)
+	for _, tab in ipairs(self.Tabs) do
+		tab.Button:SetCompact(compact, animate)
+	end
+	self.CompactChanged:Fire(compact)
+end
+
+function Window:IsCompact()
+	return self._compact
+end
+
+function Window:ToggleCompact(animate)
+	self:SetCompact(not self._compact, animate)
 end
 
 -- Folds the tab list up into the header (true) or unfolds it again (false).
@@ -442,6 +515,25 @@ end
 
 function Window:IsDraggable()
 	return self._drag.Enabled
+end
+
+-- Follow speed for dragging the core window and every tab panel
+function Window:SetDragSmoothing(smoothing)
+	self._dragSmoothing = smoothing
+end
+
+function Window:GetDragSmoothing()
+	return self._dragSmoothing
+end
+
+-- Whether the mouse is unlocked and shown while the menu is open.
+function Window:SetUnlockCursor(enabled)
+	self._unlockCursor = enabled and true or false
+	self._cursor:SetActive(self._visible and self._unlockCursor)
+end
+
+function Window:GetUnlockCursor()
+	return self._unlockCursor
 end
 
 -- Brings a window/panel above everything else.
@@ -501,6 +593,7 @@ function Window:SetVisible(visible)
 		tab.Panel:SetMenuVisible(visible)
 	end
 	self.Blur:SetVisible(visible)
+	self._cursor:SetActive(visible and self._unlockCursor)
 	self.VisibleChanged:Fire(visible)
 end
 
@@ -540,6 +633,10 @@ end
 -- Tabs ------------------------------------------------------------------------------------------
 
 -- config: Name (required), Icon (any icon source), IconTint (default true), Open (open immediately)
+function Window:CreateTab(config)
+	return self:AddTab(config)
+end
+
 function Window:AddTab(config)
 	assert(type(config) == "table" and type(config.Name) == "string", "Lucent: AddTab expects { Name = string, Icon = ... }")
 	self._order += 1
@@ -580,14 +677,22 @@ function Window:PlaceTab(tab)
 end
 
 function Window:Destroy()
+	if self._destroyed then
+		return
+	end
+	self._destroyed = true
+
 	for _, tab in ipairs(table.clone(self.Tabs)) do
 		tab:Destroy()
 	end
 	table.clear(self.Tabs)
+	self.Destroyed:Fire()
+	self.Destroyed:Destroy()
 	self.TabAdded:Destroy()
 	self.TabRemoved:Destroy()
 	self.VisibleChanged:Destroy()
 	self.CollapsedChanged:Destroy()
+	self.CompactChanged:Destroy()
 	self._fadeToken += 1
 	self._janitor:Cleanup()
 end

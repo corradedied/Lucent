@@ -8,6 +8,32 @@
 !   =   Changes, improvements, and tweaks
 
 ```
+## 0.3.0 - 11.29.2026
+
+```diff
+! BREAKING: the core window is no longer created from getgenv().LucentConfig when the library loads.
+!   Lucent:CreateNavigation builds the core window from an options table and returns it, so the window can be
+!   held in a variable instead of reaching it through Lucent:GetTab("Window").Panel.
+! BREAKING: the window methods and the re-exported signals now live only on the window returned by CreateNavigation.
+!   Lucent.Window and Lucent.Gui are replaced by Lucent.Navigation / Lucent:GetNavigation() and Window.Gui.
++ Window:CreateTab, a Window.Destroyed signal, and Window:Destroy is now safe to call twice. Calling CreateNavigation again
++   replaces the previous navigation window.
++ Smooth dragging: the core window and tab panels now ease toward the pointer and comes to a stop after release.
++   New config key DragSmoothing and Window:SetDragSmoothing/GetDragSmoothing; Draggable takes a Smoothing option.
++ Cursor unlock: while the menu is open, the mouse is unlocked and shown, so it works in first person and shift lock.
++ Compact mode: icons only. The core window header keeps just the logo, every tab row keeps just its icon, and the
++   window narrows. New config key Compact and Window:SetCompact/ToggleCompact/IsCompact, and the CompactChanged signal.
+! The assets/ files now contain a lucent_ prefix so they can't collide with other scripts. Give your own icon files
+!   unique names too (e.g. prism_logo.png).
+! The core window title is shown exactly as given instead of forcing capitals.
+- Icons: fixed the built-in Lucent logo and glow/shadow textures showing another script's image, e.g.
+-   infiniteyield/assets/logo.png.
+- Tab buttons: fixed a tab button staying stuck in its pressed state after holding the mouse down on it, moving off
+-   it, and releasing elsewhere. It now returns to normal as soon as the cursor leaves or the mouse is released.
+- Tab content and sub-tab buttons: fixed their left and right sides being slightly cut off by the tab's container,
+-   which hid the rim and rounded corners.
+```
+
 ## 0.2.1 - 11.27.2026
 
 ```diff

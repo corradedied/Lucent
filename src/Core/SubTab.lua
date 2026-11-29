@@ -124,7 +124,9 @@ function SubTab.new(tab, config, order)
 	-- The page: a vertical list the developer parents elements into.
 	local page = Instance.new("CanvasGroup")
 	page.Name = "Page_" .. self.Name
-	page.Size = UDim2.new(1, 0, 0, 0)
+	-- The page is a made slightly wider than the content area and padded back in
+	local bleedX, bleedY = Theme.Layout.RimBleedX, Theme.Layout.RimBleedY
+	page.Size = UDim2.new(1, bleedX * 2, 0, 0)
 	page.AutomaticSize = Enum.AutomaticSize.Y
 	page.GroupTransparency = 1
 	page.BackgroundTransparency = 1
@@ -139,6 +141,13 @@ function SubTab.new(tab, config, order)
 	pageLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	pageLayout.Padding = UDim.new(0, 4)
 	pageLayout.Parent = page
+
+	local pagePadding = Instance.new("UIPadding")
+	pagePadding.PaddingLeft = UDim.new(0, bleedX)
+	pagePadding.PaddingRight = UDim.new(0, bleedX)
+	pagePadding.PaddingTop = UDim.new(0, bleedY)
+	pagePadding.PaddingBottom = UDim.new(0, bleedY)
+	pagePadding.Parent = page
 
 	self._janitor:Add(button.MouseEnter:Connect(function()
 		self._hover = true

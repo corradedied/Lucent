@@ -1,5 +1,5 @@
 -- Textures: static images from assets/ that decorate the UI (soft shadows and glows).
--- glow.png is a white, blurred rounded rectangle meant to be 9-sliced and tinted with ImageColor3:
+-- lucent_glow.png is a white, blurred rounded rectangle meant to be 9-sliced and tinted with ImageColor3:
 -- black for drop shadows, the accent color for glows.
 local import = ...
 local Files = import("Assets/Files")
@@ -41,7 +41,7 @@ function Textures.NewGlow(parent, scale)
 	image.SliceCenter = Textures.GlowSlice
 	image.SliceScale = scale
 	image.Active = false
-	Textures.Apply(image, "glow.png")
+	Textures.Apply(image, "lucent_glow.png")
 	image.Parent = parent
 	return image
 end

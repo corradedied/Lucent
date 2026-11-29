@@ -106,6 +106,7 @@ function TabPanel.new(tab, window)
 
 	local list = Instance.new("UIListLayout")
 	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center -- the strip and pages are made slightly wider than the content (see RimBleedX)
 	list.Padding = UDim.new(0, 4) -- glass rows need some space between their rims
 	list.Parent = content
 	self._list = list
@@ -120,7 +121,8 @@ function TabPanel.new(tab, window)
 	-- Strip for sub-tab buttons; only shown once the tab has a sub-tab (see Tab:AddSubTab).
 	local strip = Instance.new("ScrollingFrame")
 	strip.Name = "SubTabs"
-	strip.Size = UDim2.new(1, 0, 0, 36)
+	-- The strip is RimBleedX wider on each side and padded back in
+	strip.Size = UDim2.new(1, layout.RimBleedX * 2, 0, 36)
 	strip.BackgroundTransparency = 1
 	strip.BorderSizePixel = 0
 	strip.ScrollBarThickness = 0
@@ -141,6 +143,8 @@ function TabPanel.new(tab, window)
 
 	local stripPadding = Instance.new("UIPadding")
 	stripPadding.PaddingTop = UDim.new(0, 3)
+	stripPadding.PaddingLeft = UDim.new(0, layout.RimBleedX)
+	stripPadding.PaddingRight = UDim.new(0, layout.RimBleedX)
 	stripPadding.Parent = strip
 
 	-- Content grew/shrank (elements added, dropdown opened...): follow it smoothly while open.
@@ -155,6 +159,9 @@ function TabPanel.new(tab, window)
 	-- Dragging by the header; a click (no movement) folds/unfolds the body.
 	self._drag = Draggable.new(header, self.Root, {
 		Bounds = window:GetGui(),
+		Smoothing = function()
+			return window:GetDragSmoothing()
+		end,
 		OnBegan = function()
 			window:Raise(self.Root)
 		end,

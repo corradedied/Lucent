@@ -21,7 +21,7 @@ local Files = import("Assets/Files")
 
 local Icons = {}
 
-Icons.Logo = "lucent:logo" -- the built-in Lucent mark (assets/logo.png)
+Icons.Logo = "lucent:logo" -- the built-in Lucent mark (assets/lucent_logo.png)
 
 local registry = {}
 
@@ -102,7 +102,7 @@ function Icons.Resolve(icon, depth)
 	local lower = text:lower()
 
 	if lower == Icons.Logo then
-		local content, pending = Files.Repo("logo.png")
+		local content, pending = Files.Repo("lucent_logo.png")
 		if content or pending then
 			return { Image = content, Pending = pending, Tint = false }
 		end

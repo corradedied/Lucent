@@ -1,10 +1,15 @@
 -- Draggable: drag target by handle (mouse + touch). A press that barely moves counts as a click.
+-- The target eases toward the pointer, and comes to a stop after release.
 local import = ...
 local Services = import("Systems/Services")
 local Janitor = import("Systems/Janitor")
 local UserInputService = Services.UserInputService
+local RunService = Services.RunService
 
 local CLICK_THRESHOLD = 4 -- pixels
+local DEFAULT_SMOOTHING = 20 -- follow speed per second; the target covers ~63% of the gap every 1/20s
+local SETTLE_DISTANCE = 0.5 -- pixels; closer than this the target snaps onto the goal
+local MAX_STEP = 1 / 20 -- seconds; longer frames are clamped so a hitch can't throw the window across the screen
 
 local Draggable = {}
 Draggable.__index = Draggable
@@ -24,7 +29,24 @@ function Draggable.Clamp(position, size, bounds, margin)
 	)
 end
 
--- options: Bounds (GuiObject), Margin (number), Enabled (default true), OnBegan(), OnEnded(), OnClick()
+-- Smoothing can be a number, false (instant), nil (default) or a function returning one of those,
+-- so a window can change the feel of every draggable at runtime.
+local function resolveSmoothing(option)
+	if type(option) == "function" then
+		option = option()
+	end
+	if option == nil then
+		return DEFAULT_SMOOTHING
+	end
+	if option == false then
+		return 0
+	end
+	return math.max(tonumber(option) or 0, 0)
+end
+
+-- options: Bounds (GuiObject), Margin (number), Enabled (default true),
+--          Smoothing (follow speed, default 20; higher is tighter, 0 / false drags instantly),
+--          OnBegan(), OnEnded(), OnClick()
 function Draggable.new(handle, target, options)
 	options = options or {}
 	local self = setmetatable({ Dragging = false, Enabled = options.Enabled ~= false }, Draggable)
@@ -32,6 +54,51 @@ function Draggable.new(handle, target, options)
 
 	local activeInput, startPointer, startPosition
 	local moved = 0
+
+	local goal -- where the pointer wants the target (Vector2, offsets)
+	local current -- where the target currently is (Vector2, kept as a fraction)
+	local written -- last UDim2 this module assigned, to notice when something else moves the target
+	local stepper
+
+	local function write(position)
+		written = UDim2.fromOffset(math.round(position.X), math.round(position.Y))
+		target.Position = written
+	end
+
+	local function stopStepping()
+		if stepper then
+			stepper:Disconnect()
+			stepper = nil
+		end
+	end
+
+	local function step(dt)
+		-- If something else (e.g. Window:SetPosition) moved the target after the drag ended, let it.
+		if not self.Dragging and target.Position ~= written then
+			stopStepping()
+			return
+		end
+
+		local remaining = goal - current
+		local speed = resolveSmoothing(options.Smoothing)
+		if speed <= 0 or remaining.Magnitude <= SETTLE_DISTANCE then
+			current = goal
+			write(current)
+			if not self.Dragging then
+				stopStepping()
+			end
+			return
+		end
+
+		current += remaining * (1 - math.exp(-speed * math.min(dt, MAX_STEP)))
+		write(current)
+	end
+
+	local function startStepping()
+		if not stepper then
+			stepper = RunService.RenderStepped:Connect(step)
+		end
+	end
 
 	local function finish()
 		if not self.Dragging then
@@ -45,6 +112,7 @@ function Draggable.new(handle, target, options)
 		if moved < CLICK_THRESHOLD and options.OnClick then
 			options.OnClick()
 		end
+		-- The stepper is kept running until the target has caught up with the goal, then stops itself.
 	end
 
 	self._janitor:Add(handle.InputBegan:Connect(function(input)
@@ -59,6 +127,8 @@ function Draggable.new(handle, target, options)
 		activeInput = input
 		startPointer = Vector2.new(input.Position.X, input.Position.Y)
 		startPosition = Vector2.new(target.Position.X.Offset, target.Position.Y.Offset)
+		goal, current = startPosition, startPosition
+		stopStepping() -- a drag animation from the previous drag is taken over from where the target is now
 		moved = 0
 		self.Dragging = true
 		if options.OnBegan then
@@ -95,8 +165,11 @@ function Draggable.new(handle, target, options)
 		if options.Bounds then
 			position = Draggable.Clamp(position, target.AbsoluteSize, options.Bounds.AbsoluteSize, options.Margin or 60)
 		end
-		target.Position = UDim2.fromOffset(position.X, position.Y)
+		goal = position
+		startStepping()
 	end))
+
+	self._janitor:Add(stopStepping)
 
 	return self
 end

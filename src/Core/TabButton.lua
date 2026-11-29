@@ -1,11 +1,12 @@
 -- TabButton: one row in the core window. Shows the tab icon + name and the arrow that turns
--- downward while the tab's panel is open. The row is a pane of glass (Systems/Glass): faint at rest,
+-- downward while the tab's panel is open. In compact mode only the icon remains, centered. The row is a pane of glass (Systems/Glass): faint at rest,
 -- brighter on hover, accent-tinted while its panel is open.
 local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
+local Services = import("Systems/Services")
 local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
@@ -51,6 +52,15 @@ function TabButton.new(tab, parent)
 		Position = UDim2.new(0, 14, 0.5, 0),
 	})
 
+	-- The name and the arrow live in one group so compact mode can fade them out together.
+	local details = Instance.new("CanvasGroup")
+	details.Name = "Details"
+	details.Size = UDim2.fromScale(1, 1)
+	details.BackgroundTransparency = 1
+	details.BorderSizePixel = 0
+	details.Parent = row
+	self._details = details
+
 	local label = Instance.new("TextLabel")
 	label.Name = "Label"
 	label.Size = UDim2.new(1, -72, 1, 0)
@@ -62,10 +72,10 @@ function TabButton.new(tab, parent)
 	label.TextColor3 = Theme.Get("Text")
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.Parent = row
+	label.Parent = details
 	self.Label = label
 
-	self.Chevron = Chevron.new(row, {
+	self.Chevron = Chevron.new(details, {
 		Position = UDim2.new(1, -18, 0.5, 0),
 		Color = Theme.Get("TextMuted"),
 	})
@@ -98,6 +108,7 @@ function TabButton.new(tab, parent)
 	end))
 	self._janitor:Add(row.MouseLeave:Connect(function()
 		self._hover = false
+		self._glass:SetPressed(false)
 		self:_applyBackground()
 	end))
 	self._janitor:Add(row.MouseButton1Down:Connect(function()
@@ -105,6 +116,11 @@ function TabButton.new(tab, parent)
 	end))
 	self._janitor:Add(row.MouseButton1Up:Connect(function()
 		self._glass:SetPressed(false)
+	end))
+	self._janitor:Add(Services.UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			self._glass:SetPressed(false)
+		end
 	end))
 	self._janitor:Add(row.Activated:Connect(function()
 		self.Clicked:Fire()
@@ -125,6 +141,12 @@ function TabButton.new(tab, parent)
 			label.Font = Theme.Get("Font")
 		end
 	end))
+
+	-- Rows added while the window is compact also get compacted.
+	local window = tab.Window
+	if window and window.IsCompact and window:IsCompact() then
+		self:SetCompact(true, false)
+	end
 
 	return self
 end
@@ -154,6 +176,17 @@ function TabButton:SetOpen(open)
 	self.Chevron:SetRotation(open and 90 or 0)
 	Animation.To(self._indicator, "Line", { Size = UDim2.fromOffset(3, open and 16 or 0) })
 	Animation.To(self._glow, "Smooth", { ImageTransparency = open and Theme.Get("GlowTransparency") or 1 })
+end
+
+-- Compact: the name and arrow fade out and the icon moves to the middle of the narrower row.
+function TabButton:SetCompact(compact, animate)
+	self._compact = compact and true or false
+	local instant = animate == false
+	Animation.To(self._details, instant and "Instant" or "Smooth", { GroupTransparency = self._compact and 1 or 0 })
+	Animation.To(self.Icon.Root, instant and "Instant" or "Glide", {
+		Position = self._compact and UDim2.new(0.5, -math.floor(Theme.Layout.IconSize / 2), 0.5, 0)
+			or UDim2.new(0, 14, 0.5, 0),
+	})
 end
 
 function TabButton:SetName(name)

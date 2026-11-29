@@ -16,9 +16,6 @@ local function getter()
 	if typeof(getcustomasset) == "function" then
 		return getcustomasset
 	end
-	if typeof(getsynasset) == "function" then
-		return getsynasset
-	end
 	return nil
 end
 

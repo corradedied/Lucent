@@ -1,22 +1,25 @@
--- Config: read-only view of getgenv().LucentConfig plus the paths derived from it.
--- (init.lua reads the same table to fetch modules; everything else asks here.)
+-- Config: the library's loader settings (where modules, assets and the icon cache are).
+-- init.lua gives whatever was passed to the loadstring call (or getgenv().LucentConfig) through
+-- Config.Set; modules that need a path are also here. Window options are not part of this: they go to
+-- Lucent:CreateNavigation.
 --
--- Recognised keys: LocalPath, BaseUrl, AssetsPath, AssetsUrl, CacheFolder, and every window
--- option listed in init.lua (Title, Subtitle, Logo, ...).
-local import = ...
-
-local env = (typeof(getgenv) == "function" and getgenv()) or _G
-
+-- Recognised keys: LocalPath, BaseUrl, AssetsPath, AssetsUrl, CacheFolder.
 local DEFAULT_ASSETS_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/assets/"
 
 local Config = {}
 
+local options = {}
+
+function Config.Set(value)
+	options = type(value) == "table" and value or {}
+end
+
 function Config.Raw()
-	return env.LucentConfig or {}
+	return options
 end
 
 function Config.Get(key, default)
-	local value = Config.Raw()[key]
+	local value = options[key]
 	if value == nil then
 		return default
 	end
