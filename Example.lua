@@ -12,20 +12,20 @@
 ]]
 
 -- 1. Load the library
--- Identify the source the library is running
--- The table passed to the loadstring call only determines where Lucent's files belong - it is optional.
-local isLocal = isfile("lucent/src/init.lua")
+-- shared.LucentDev enabled = Lucent loads straight from your local Lucent repository via readfile. It has to
+-- be set BEFORE the loadstring call.
+shared.LucentDev = "lucent" -- the folder that contains the Lucent files in the workspace; remove this line to test the user experience
 
 -- loadstring returns nil (and an error message) when the source fails to compile, so check it first.
 local loader, loadError = loadstring(
-	(isLocal and readfile("lucent/src/init.lua"))
+	(shared.LucentDev and readfile("lucent/src/init.lua"))
 		or game:HttpGet("https://raw.githubusercontent.com/corradedied/Lucent/main/src/init.lua"),
 	"=Lucent"
 )
 assert(loader, loadError)
 
 -- The Lucent type and every type from it comes from Lucent.d.luau - see the setup note at the top of that file.
-local Lucent: Lucent = (loader :: any)(isLocal and { LocalPath = "lucent/src", AssetsPath = "lucent/assets" } or nil)
+local Lucent: Lucent = (loader :: any)()
 
 -- 2. Create the core window: every option, in one table ----------------------------------------
 local window = Lucent:CreateNavigation({
@@ -129,7 +129,7 @@ local function label(tab, text)
 end
 
 -- 4. Icons: every kind of source --------------------------------------------------------------
-local logoPath = "Lucent/assets/lucent_logo.png"
+local logoPath = Lucent.Assets.Path("lucent_logo.png") -- where the bundled logo is in your workspace
 local customAsset = isfile(logoPath) and getcustomasset(logoPath) or nil -- what getcustomasset returns works as-is
 
 Icons.Register("gem", Icons.Logo) -- your own names for any source
@@ -149,6 +149,7 @@ local appearance = window:CreateTab({ Name = "Appearance", Icon = "Palette", Ico
 local windowTab = window:CreateTab({ Name = "Window", Icon = 6031094678, Open = true })
 local icons = window:CreateTab({ Name = "Icons", Icon = customAsset or logoPath, IconTint = false })
 local tabs = window:CreateTab({ Name = "Tabs" }) -- no icon: lettered badge
+local labels = window:CreateTab({ Name = "Labels" })
 
 -- Appearance: live theme changes, split into sub-tabs ------------------------------------------
 -- Elements added to the tab itself (the Reset row) show on every page; the sub-tab containers
@@ -393,6 +394,44 @@ row(tabs, "Rename Appearance <-> Look", function()
 	end
 end)
 
+-- Labels: Tab:CreateLabel(text, wrap, size, visible) ------------------------------------------
+-- Every label supports RichText. Arguments: text (default nil), wrap (default true), size (default 14),
+-- visible (default true). Methods: SetText, SetSize, SetWrap, SetVisible, Destroy.
+local intro = labels:CreateLabel(
+	'[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!'
+)
+labels:CreateLabel("Not wrapped: long text stays on one line and is cut off with an ellipsis at the end", false, 12)
+local secret = labels:CreateLabel("This label starts hidden", true, 14, false)
+
+local introTexts = {
+	'<b>Bold</b>, <i>italic</i>, <u>underline</u> and <font color="rgb(255,120,160)">colors</font>',
+	'[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!',
+}
+local introIndex = 1
+row(labels, "SetText: swap the rich text", function()
+	introIndex = introIndex % #introTexts + 1
+	intro:SetText(introTexts[introIndex])
+end)
+local sizes = cycle({ 18, 22, 14 })
+row(labels, "SetSize: cycle 18 / 22 / 14", function()
+	intro:SetSize(sizes())
+end)
+local wrapped = labels:CreateLabel("SetWrap: this longer line wraps onto more lines until wrapping is switched off", true, 13)
+row(labels, "SetWrap: type out / retract the overflow", function()
+	wrapped:SetWrap(not wrapped.Wrapped)
+end)
+row(labels, "SetVisible: show / hide the hidden label", function()
+	secret:SetVisible(not secret.Visible)
+end)
+row(labels, "Add a label, then destroy it 2s later", function()
+	local temporary = labels:CreateLabel("<i>Temporary label</i> - gone in 2 seconds")
+	task.delay(2, function()
+		temporary:SetVisible(false) -- fades out, then its space is released
+		task.wait(0.4)
+		temporary:Destroy()
+	end)
+end)
+
 -- Signals ------------------------------------------------------------------------------------
 window.VisibleChanged:Connect(function(visible)
 	report(visible and "menu shown" or "menu hidden")
@@ -423,5 +462,3 @@ for _, tab in ipairs(window:GetTabs()) do
 		report(tab.Name .. " closed")
 	end)
 end
-
-return Lucent

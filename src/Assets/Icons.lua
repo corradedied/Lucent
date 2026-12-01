@@ -18,6 +18,7 @@ local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Services = import("Systems/Services")
 local Files = import("Assets/Files")
+local Bundled = import("Assets/Bundled")
 
 local Icons = {}
 
@@ -102,7 +103,7 @@ function Icons.Resolve(icon, depth)
 	local lower = text:lower()
 
 	if lower == Icons.Logo then
-		local content, pending = Files.Repo("lucent_logo.png")
+		local content, pending = Bundled.Get("lucent_logo.png")
 		if content or pending then
 			return { Image = content, Pending = pending, Tint = false }
 		end

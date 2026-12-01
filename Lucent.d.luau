@@ -14,7 +14,7 @@
 		local loader, loadError = loadstring(source, "=Lucent")
 		assert(loader, loadError)
 
-		local Lucent: Lucent = (loader :: any)({ LocalPath = "lucent/src" }) -- the argument is optional
+		local Lucent: Lucent = (loader :: any)()
 		local window = Lucent:CreateNavigation({ Title = "Lucent" }) -- window: LucentWindow
 		local tab = window:CreateTab({ Name = "Combat" }) -- tab: LucentTab
 
@@ -400,6 +400,26 @@ export type LucentTabPanel = {
 	Destroy: (self: LucentTabPanel) -> (),
 }
 
+-- Elements --------------------------------------------------------------------------------------
+
+-- A piece of text with RichText on by default (Elements/Label). Changes animate unless animate is disabled.
+export type LucentLabel = {
+	Root: TextLabel,
+	Text: string, -- the current text, markup included ("" when cleared)
+	Wrapped: boolean,
+	Size: number,
+	Visible: boolean,
+	SetText: (self: LucentLabel, text: string?, animate: boolean?) -> (),
+	SetSize: (self: LucentLabel, size: number, animate: boolean?) -> (),
+	SetVisible: (self: LucentLabel, visible: boolean, animate: boolean?) -> (),
+	Destroy: (self: LucentLabel) -> (),
+}
+
+export type LucentLabelClass = {
+	-- text: default nil (empty) | wrap: default true | size: default 14 | visible: default true
+	new: (parent: Instance, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel,
+}
+
 -- Sub-tabs --------------------------------------------------------------------------------------
 
 export type LucentSubTabOptions = {
@@ -420,6 +440,7 @@ export type LucentSubTab = {
 	Label: TextLabel,
 	Page: CanvasGroup,
 	GetContainer: (self: LucentSubTab) -> CanvasGroup,
+	CreateLabel: (self: LucentSubTab, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel,
 	IsSelected: (self: LucentSubTab) -> boolean,
 	Select: (self: LucentSubTab) -> (),
 	SetName: (self: LucentSubTab, name: string) -> (),
@@ -449,6 +470,7 @@ export type LucentTab = {
 	Button: LucentTabButton,
 	Panel: LucentTabPanel,
 	GetContainer: (self: LucentTab) -> Frame,
+	CreateLabel: (self: LucentTab, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel,
 	IsOpen: (self: LucentTab) -> boolean,
 	Open: (self: LucentTab) -> (),
 	Close: (self: LucentTab) -> (),
@@ -550,14 +572,10 @@ export type LucentWindow = {
 
 -- The library ------------------------------------------------------------------------------------
 
--- The (optional) argument of the loadstring call: where Lucent loads its own files from.
-export type LucentLoaderOptions = {
-	-- executor workspace folder with the modules, e.g. "Lucent/src"
-	LocalPath: string?,
-	BaseUrl: string?, -- raw URL ending in "/src/" the modules are downloaded from
-	AssetsPath: string?, -- where the repository's assets/ folder is (derived from LocalPath / BaseUrl by default)
-	AssetsUrl: string?, -- ^^^^^^^^
-	CacheFolder: string?, -- workspace folder for downloaded icons (default "Lucent/cache")
+-- The built-in images (Lucent.Assets). The installer downloads them with the modules.
+export type LucentAssets = {
+	Path: (name: string) -> string,
+	Get: (name: string) -> (string?, (() -> string?)?),
 }
 
 export type Lucent = {
@@ -566,6 +584,8 @@ export type Lucent = {
 	Icons: LucentIcons,
 	Animation: LucentAnimation,
 	Glass: LucentGlass,
+	Assets: LucentAssets,
+	Label: LucentLabelClass,
 	Navigation: LucentWindow?, -- the current core window; nil before CreateNavigation / after it was destroyed
 	CreateNavigation: (self: Lucent, options: LucentNavigationOptions?) -> LucentWindow,
 	GetNavigation: (self: Lucent) -> LucentWindow?,

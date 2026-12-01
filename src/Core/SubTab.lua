@@ -8,6 +8,7 @@ local Signal = import("Systems/Signal")
 local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
+local Label = import("Elements/Label")
 
 local PAGE_ORDER = 1000000 -- pages sort after the tab's own (shared) elements
 
@@ -244,6 +245,12 @@ end
 -- The Frame elements (buttons, toggles, sliders...) for this page should be parented to.
 function SubTab:GetContainer()
 	return self.Page
+end
+
+-- Adds a Label to the page. Arguments: text (default nil), wrap (default true),
+-- size (default 14), visible (default true).
+function SubTab:CreateLabel(text, wrap, size, visible)
+	return Label.new(self.Page, text, wrap, size, visible)
 end
 
 function SubTab:IsSelected()

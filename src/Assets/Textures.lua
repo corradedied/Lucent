@@ -2,16 +2,16 @@
 -- lucent_glow.png is a white, blurred rounded rectangle meant to be 9-sliced and tinted with ImageColor3:
 -- black for drop shadows, the accent color for glows.
 local import = ...
-local Files = import("Assets/Files")
+local Bundled = import("Assets/Bundled")
 
 local Textures = {}
 
 Textures.GlowSlice = Rect.new(56, 56, 72, 72)
 Textures.Core = 32 -- pixels of blur falloff around the solid core, at SliceScale 1
 
--- Sets label.Image to assets/<name> right as its available.
+-- Sets label.Image to the bundled assets/<name> as soon as its available.
 function Textures.Apply(label, name)
-	local content, pending = Files.Repo(name)
+	local content, pending = Bundled.Get(name)
 	if content then
 		label.Image = content
 		return true

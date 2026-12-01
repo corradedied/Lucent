@@ -1,8 +1,11 @@
--- Files: bridge between executor workspace files / URLs and Roblox content ids.
---   Files.GetAsset(path)  -> content id via getcustomasset (nil when unsupported or missing)
---   Files.Download(url, path) -> writes the file, returns its content id (yields)
---   Files.FromUrl(url)    -> content, pending (pending() downloads + caches; yields)
---   Files.Repo(name)      -> content, pending for a file in the repository's assets/ folder
+-- Files: the executor workspace as the library sees it - reading, writing and downloading files, and
+-- turning them into content ids that an ImageLabel can show.
+--   Files.Exists / Read / Write / Delete(path)
+--   Files.GetAsset(path)       -> content/source id via getcustomasset (nil when unsupported or the file is missing)
+--   Files.Fetch(url)           -> the response body, or nil (yields)
+--   Files.Download(url, path)  -> downloads into the workspace, returns the content id (yields)
+--   Files.FromUrl(url)         -> content, pending: the icon cache (pending() downloads + caches; yields)
+-- The library's own images are not handled here: see Assets/Bundled.
 local import = ...
 local Config = import("Systems/Config")
 
@@ -31,18 +34,12 @@ function Files.Exists(path)
 	return ok and result == true
 end
 
--- Turns a workspace file into something an ImageLabel can show.
-function Files.GetAsset(path)
-	local resolve = getter()
-	path = normalize(path)
-	if not resolve or not Files.Exists(path) then
+function Files.Read(path)
+	if typeof(readfile) ~= "function" then
 		return nil
 	end
-	local ok, result = pcall(resolve, path)
-	if ok and type(result) == "string" and result ~= "" then
-		return result
-	end
-	return nil
+	local ok, result = pcall(readfile, normalize(path))
+	return ok and result or nil
 end
 
 local function ensureFolder(path)
@@ -58,6 +55,43 @@ local function ensureFolder(path)
 	end
 end
 
+-- Writes body to path, creating the folders in between. Returns whether it worked.
+function Files.Write(path, body)
+	if typeof(writefile) ~= "function" then
+		return false
+	end
+	path = normalize(path)
+	ensureFolder(path:match("^(.*)/[^/]*$") or "")
+	return pcall(writefile, path, body)
+end
+
+function Files.Delete(path)
+	if typeof(delfile) == "function" and Files.Exists(path) then
+		pcall(delfile, normalize(path))
+	end
+end
+
+-- getcustomasset registers the file with the engine on every call, so the answer is saved.
+local contentIds = {}
+
+-- Turns a workspace file into something an ImageLabel can show.
+function Files.GetAsset(path)
+	local resolve = getter()
+	path = normalize(path)
+	if not resolve or not Files.Exists(path) then
+		return nil
+	end
+	if contentIds[path] then
+		return contentIds[path]
+	end
+	local ok, result = pcall(resolve, path)
+	if ok and type(result) == "string" and result ~= "" then
+		contentIds[path] = result
+		return result
+	end
+	return nil
+end
+
 local function looksValid(body)
 	if type(body) ~= "string" or #body == 0 then
 		return false
@@ -67,38 +101,33 @@ local function looksValid(body)
 	return not (head:match("^404") or head:match("^%s*<"))
 end
 
--- Downloads url into the workspace at destination and returns the content id (yields).
-function Files.Download(url, destination)
-	if typeof(writefile) ~= "function" then
-		return nil
-	end
-
+-- HttpGet first; request / http_request as a backup when that fails or returns an error page.
+function Files.Fetch(url)
 	local body
 	pcall(function()
 		body = game:HttpGet(url)
 	end)
+	if looksValid(body) then
+		return body
+	end
 
-	if not looksValid(body) then
-		body = nil
-		local send = (typeof(request) == "function" and request)
-			or (typeof(http_request) == "function" and http_request)
-		if send then
-			local ok, response = pcall(send, { Url = url, Method = "GET" })
-			if ok and type(response) == "table" and response.StatusCode == 200 and looksValid(response.Body) then
-				body = response.Body
-			end
+	local send = (typeof(request) == "function" and request) or (typeof(http_request) == "function" and http_request)
+	if send then
+		local ok, response = pcall(send, { Url = url, Method = "GET" })
+		if ok and type(response) == "table" and response.StatusCode == 200 and looksValid(response.Body) then
+			return response.Body
 		end
 	end
+	return nil
+end
 
-	if not body then
+-- Downloads url into the workspace at destination and returns the content id (yields).
+function Files.Download(url, destination)
+	local body = Files.Fetch(url)
+	if not body or not Files.Write(destination, body) then
 		return nil
 	end
-
-	destination = normalize(destination)
-	ensureFolder(destination:match("^(.*)/[^/]*$") or "")
-	if not pcall(writefile, destination, body) then
-		return nil
-	end
+	contentIds[normalize(destination)] = nil -- the file just changed
 	return Files.GetAsset(destination)
 end
 
@@ -119,6 +148,7 @@ local function cachePathFor(url)
 	return Config.CacheFolder() .. "/" .. hash(url) .. "." .. extension:lower()
 end
 
+-- The icon cache for https:// icons: downloaded once into Config.CacheFolder(), then loaded locally.
 function Files.FromUrl(url)
 	if not Files.IsSupported() or typeof(writefile) ~= "function" then
 		return nil, nil
@@ -130,30 +160,6 @@ function Files.FromUrl(url)
 	end
 	return nil, function()
 		return Files.Download(url, path)
-	end
-end
-
-function Files.Repo(name)
-	if not Files.IsSupported() then
-		return nil, nil
-	end
-
-	local root = Config.AssetsPath()
-	if root then
-		local content = Files.GetAsset(root .. "/" .. name)
-		if content then
-			return content, nil
-		end
-	end
-
-	local cached = Config.CacheFolder() .. "/" .. name
-	local content = Files.GetAsset(cached)
-	if content then
-		return content, nil
-	end
-
-	return nil, function()
-		return Files.Download(Config.AssetsUrl() .. name, cached)
 	end
 end
 

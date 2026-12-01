@@ -5,6 +5,7 @@ local Signal = import("Systems/Signal")
 local TabButton = import("Core/TabButton")
 local TabPanel = import("Core/TabPanel")
 local SubTab = import("Core/SubTab")
+local Label = import("Elements/Label")
 
 local Tab = {}
 Tab.__index = Tab
@@ -44,6 +45,12 @@ end
 -- The Frame elements (buttons, toggles, sliders...) should be parented to.
 function Tab:GetContainer()
 	return self.Panel.Content
+end
+
+-- Adds a Label to a tab's container.
+-- Arguments: text (default nil), wrap (default true), size (default 14), visible (default true).
+function Tab:CreateLabel(text, wrap, size, visible)
+	return Label.new(self:GetContainer(), text, wrap, size, visible)
 end
 
 function Tab:IsOpen()

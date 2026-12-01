@@ -1,30 +1,21 @@
--- Config: the library's loader settings (where modules, assets and the icon cache are).
--- init.lua gives whatever was passed to the loadstring call (or getgenv().LucentConfig) through
--- Config.Set; modules that need a path are also here. Window options are not part of this: they go to
--- Lucent:CreateNavigation.
+-- Config: where the library's files are in the executor workspace and where they come from.
+-- init.lua (and the installer, while its still downloading) calls Config.Set once, before anything
+-- else uses these paths. Window options go to Lucent:CreateNavigation.
 --
--- Recognised keys: LocalPath, BaseUrl, AssetsPath, AssetsUrl, CacheFolder.
-local DEFAULT_ASSETS_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/assets/"
-
+--   Root     workspace folder that holds src/ ("LucentLib" for the installed copy, your local Lucent files
+--            while shared.LucentDev is on)
+--   DataRoot workspace folder that holds assets/ and cache/. Always "LucentLib", also in dev mode, so
+--            downloaded files never end up in your local files
+--   Dev      true while shared.LucentDev is on: Root is a repository checkout
+--   RepoUrl  raw URL of the repository root, ending in "/"
 local Config = {}
 
-local options = {}
-
-function Config.Set(value)
-	options = type(value) == "table" and value or {}
-end
-
-function Config.Raw()
-	return options
-end
-
-function Config.Get(key, default)
-	local value = options[key]
-	if value == nil then
-		return default
-	end
-	return value
-end
+local values = {
+	Root = "LucentLib",
+	DataRoot = "LucentLib",
+	Dev = false,
+	RepoUrl = "https://raw.githubusercontent.com/corradedied/Lucent/main/",
+}
 
 local function clean(path)
 	path = tostring(path):gsub("\\", "/")
@@ -32,37 +23,40 @@ local function clean(path)
 	return path
 end
 
--- Executor-workspace folder that holds the repository's assets/ directory (LocalPath mode only).
-function Config.AssetsPath()
-	local explicit = Config.Get("AssetsPath")
-	if explicit then
-		return clean(explicit)
+function Config.Set(new)
+	for key, value in pairs(new) do
+		values[key] = value
 	end
-	local localPath = Config.Get("LocalPath")
-	if not localPath then
-		return nil
-	end
-	local root = clean(localPath):gsub("/?src$", "")
-	return (root ~= "" and (root .. "/") or "") .. "assets"
+	values.Root = clean(values.Root)
+	values.DataRoot = clean(values.DataRoot)
+	values.RepoUrl = clean(values.RepoUrl) .. "/"
 end
 
--- Raw URL ending in "/" that the repository's assets are downloaded from.
-function Config.AssetsUrl()
-	local explicit = Config.Get("AssetsUrl")
-	if explicit then
-		local trimmed = tostring(explicit):gsub("/+$", "")
-		return trimmed .. "/"
-	end
-	local baseUrl = Config.Get("BaseUrl")
-	if baseUrl and baseUrl:match("src/?$") then
-		return (baseUrl:gsub("src/?$", "assets/"))
-	end
-	return DEFAULT_ASSETS_URL
+function Config.IsDev()
+	return values.Dev == true
 end
 
--- Workspace folder where downloaded icons are cached.
+function Config.RepoUrl()
+	return values.RepoUrl
+end
+
+function Config.Root()
+	return values.Root
+end
+
+-- Folder with the library's modules.
+function Config.SrcFolder()
+	return values.Root .. "/src"
+end
+
+-- Folder with the library's bundled images (assets/lucent_logo.png, ...).
+function Config.AssetsFolder()
+	return values.DataRoot .. "/assets"
+end
+
+-- Folder for images downloaded from URLs (https:// icons). Safe to delete.
 function Config.CacheFolder()
-	return clean(Config.Get("CacheFolder", "Lucent/cache"))
+	return values.DataRoot .. "/cache"
 end
 
 return Config

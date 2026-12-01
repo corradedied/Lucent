@@ -1,5 +1,5 @@
 --[[
-	Lucent - entry point and module loader.
+	Lucent - entry point.
 
 	local Lucent = loadstring(game:HttpGet("https://raw.githubusercontent.com/corradedied/Lucent/main/src/init.lua"), "=Lucent")()
 
@@ -28,27 +28,15 @@
 		Theme                   table of Theme keys to apply, e.g. { Accent = Color3.fromRGB(...) }
 
 	There is one navigation window at a time: calling CreateNavigation again replaces the previous one.
-
-	WHERE LUCENT LOADS ITS OWN FILES FROM
-	These settings are needed while the library loads, before any window exists, so they are not part
-	of CreateNavigation. Pass them as the argument of the loadstring call (all optional):
-
-		loadstring(source, "=Lucent")({ LocalPath = "Lucent/src" })
-
-		LocalPath / BaseUrl     modules come from an executor workspace folder, e.g. "Lucent/src", or from a
-		                        raw URL ending in "/src/"; the default is the GitHub raw URL below
-		AssetsPath / AssetsUrl  where assets/ (the logo) comes from; derived from the two above
-		CacheFolder             workspace folder for downloaded icons (default "Lucent/cache")
-
-	getgenv().LucentConfig is read for these loader keys if no argument is passed, but window
-	options placed there are no longer used.
 ]]
 
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
-local loaderOptions = (type(passed) == "table" and passed) or env.LucentConfig or {}
 
-local DEFAULT_BASE = "https://raw.githubusercontent.com/corradedied/Lucent/main/src/"
+local VERSION = "0.4.0" -- bump it whenever users should download the library files again; the manifest has to match
+local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
+local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
+local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
 
 -- Re-executing replaces the previous instance instead of stacking a second window.
 if type(env.Lucent) == "table" and type(env.Lucent.Destroy) == "function" then
@@ -57,11 +45,42 @@ if type(env.Lucent) == "table" and type(env.Lucent.Destroy) == "function" then
 	end)
 end
 
-local function fetch(path)
-	if loaderOptions.LocalPath then
-		return readfile(loaderOptions.LocalPath .. "/" .. path .. ".lua")
+-- The library installs itself
+if type(passed) == "table" or env.LucentConfig ~= nil then
+	warn(
+		"Lucent: loader options and getgenv().LucentConfig are no longer used - Lucent installs itself into the "
+			.. INSTALL_ROOT
+			.. " folder and loads from there. To load a repository checkout while developing, set shared.LucentDev."
+	)
+end
+
+local dev = typeof(shared) == "table" and shared.LucentDev or nil
+if dev == false then
+	dev = nil
+end
+
+local canRead = typeof(readfile) == "function" and typeof(isfile) == "function"
+local canWrite = typeof(writefile) == "function" and typeof(makefolder) == "function" and typeof(isfolder) == "function"
+local hasFiles = canRead and canWrite
+
+local root = INSTALL_ROOT
+if dev then
+	root = (type(dev) == "string" and dev ~= "") and dev or DEV_ROOT
+	root = root:gsub("\\", "/"):gsub("/+$", "")
+	if not canRead then
+		error("Lucent: shared.LucentDev needs readfile and isfile, which this executor does not have.", 0)
 	end
-	return game:HttpGet((loaderOptions.BaseUrl or DEFAULT_BASE) .. path .. ".lua")
+	if not isfile(root .. "/src/init.lua") then
+		error(("Lucent: shared.LucentDev is on but %s/src/init.lua does not exist in the workspace."):format(root), 0)
+	end
+end
+
+-- Modules are read locally - or straight from GitHub on an executor with no file access.
+local function fetch(path)
+	if dev or hasFiles then
+		return readfile(root .. "/src/" .. path .. ".lua")
+	end
+	return game:HttpGet(REPO_URL .. "src/" .. path .. ".lua")
 end
 
 local cache = {}
@@ -81,15 +100,65 @@ local function import(path)
 	return value
 end
 
+-- Checks if a local file is a coimplete install of the current version
+local function installedManifest()
+	if not isfile(root .. "/manifest.json") then
+		return nil
+	end
+	local ok, manifest = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(readfile(root .. "/manifest.json"))
+	end)
+	if ok and type(manifest) == "table" and type(manifest.files) == "table" then
+		return manifest
+	end
+	return nil
+end
+
+if dev then
+	local tool = root .. "/tools/Manifest.lua"
+	if typeof(listfiles) == "function" and typeof(writefile) == "function" and isfile(tool) then
+		local ok, message = pcall(function()
+			assert(loadstring(readfile(tool), "=Lucent/tools/Manifest"))(root, VERSION)
+		end)
+		if not ok then
+			warn("Lucent: manifest.json was not updated: " .. tostring(message))
+		end
+	end
+elseif hasFiles then
+	local manifest = installedManifest()
+	local current = manifest ~= nil and manifest.version == VERSION
+	if current then
+		for _, file in ipairs(manifest.files) do
+			if not isfile(root .. "/" .. file.path) then
+				current = false
+				break
+			end
+		end
+	end
+
+	if not current then
+		local source = game:HttpGet(REPO_URL .. "src/Systems/Installer.lua")
+		local installer = assert(loadstring(source, "=Lucent/Installer"))(import)
+		installer.Run({ Root = root, RepoUrl = REPO_URL, Version = VERSION, Update = manifest ~= nil })
+	end
+else
+	warn(
+		"Lucent: this executor can't read and write files, so Lucent cannot install itself. Modules are downloaded on"
+			.. " every load and its images are unavailable."
+	)
+end
+
 local Config = import("Systems/Config")
-Config.Set(loaderOptions)
+Config.Set({ Root = root, DataRoot = INSTALL_ROOT, Dev = dev ~= nil, RepoUrl = REPO_URL })
 
 local Container = import("Systems/Container")
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
+local Bundled = import("Assets/Bundled")
 local Window = import("Core/Window")
+local Label = import("Elements/Label")
 
 -- Every option CreateNavigation understands; anything else is reported as a likely typo.
 local NAVIGATION_OPTIONS = {
@@ -98,20 +167,14 @@ local NAVIGATION_OPTIONS = {
 	Visible = true, Blur = true, BlurSize = true, Theme = true,
 }
 
--- Window options that used to be read from getgenv().LucentConfig.
-for key in pairs(loaderOptions) do
-	if NAVIGATION_OPTIONS[key] then
-		warn(("Lucent: LucentConfig.%s is no longer used. Pass window options to Lucent:CreateNavigation({ ... }) instead."):format(key))
-		break
-	end
-end
-
 local Lucent = {
-	Version = "0.2.1",
+	Version = VERSION,
 	Theme = Theme,
 	Icons = Icons,
 	Animation = Animation,
 	Glass = Glass,
+	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
+	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible); tabs also have :CreateLabel
 	Navigation = nil, -- the current core window, set by CreateNavigation
 }
 
