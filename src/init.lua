@@ -33,7 +33,7 @@
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
 
-local VERSION = "0.4.0" -- bump it whenever users should download the library files again; the manifest has to match
+local VERSION = "0.5.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
@@ -159,6 +159,10 @@ local Icons = import("Assets/Icons")
 local Bundled = import("Assets/Bundled")
 local Window = import("Core/Window")
 local Label = import("Elements/Label")
+local Divider = import("Elements/Divider")
+local Button = import("Elements/Button")
+local Toggle = import("Elements/Toggle")
+local Input = import("Elements/Input")
 
 -- Every option CreateNavigation understands; anything else is reported as a likely typo.
 local NAVIGATION_OPTIONS = {
@@ -174,7 +178,11 @@ local Lucent = {
 	Animation = Animation,
 	Glass = Glass,
 	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
-	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible); tabs also have :CreateLabel
+	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible); tabs also have :AddLabel
+	Input = Input, -- Lucent.Input.new(parent, config); tabs and sub-tabs also have :AddInput(config)
+	Toggle = Toggle, -- Lucent.Toggle.new(parent, config); tabs and sub-tabs also have :AddToggle(config)
+	Button = Button, -- Lucent.Button.new(parent, config); tabs and sub-tabs also have :AddButton(config)
+	Divider = Divider, -- Lucent.Divider.new(parent, text, margin, marginTop, marginBottom); tabs also have :AddDivider
 	Navigation = nil, -- the current core window, set by CreateNavigation
 }
 

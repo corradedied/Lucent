@@ -80,10 +80,10 @@ Also available: `GetSubTab`, `GetSubTabs`, `GetSelectedSubTab`, `RemoveSubTab`, 
 `<font color="...">`.
 
 ```lua
--- Arguments: text (default nil), wrap (default true), size (default 14), visible (default true)
-local label = tab:CreateLabel('[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!')
-local page = subTab:CreateLabel("Only shown on this page", true, 13)
-local custom = Lucent.Label.new(someFrame, "Any parent works too", false, 12, true)
+-- Text, Wrap (default true), Size (default 14), Visible (default true)
+local label = tab:AddLabel({ Text = '[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!' })
+local page = subTab:AddLabel({ Text = "Only shown on this page", Size = 13 })
+local custom = Lucent.Label.new(someFrame, { Text = "Any parent works too", Wrap = false, Size = 12 })
 
 label:SetText("New <b>text</b>") -- the old text fades out, the new one fades in
 label:SetSize(18) -- text size in pixels (1-100)
@@ -96,6 +96,73 @@ label:Destroy()
 that no longer fit backwards (like backspacing) while the label shrinks, then shows the ellipsis; `label:SetWrap(true)`
 types them back in while it grows. Labels follow the `Text` and `Font` Theme keys; their size is the one
 you give them (14 by default).
+
+## Buttons
+
+`AddButton` create and returns the button.
+
+```lua
+tab:AddButton({ Text = "This is a button", Func = function() print("Button clicked!") end })
+tab:AddButton({ Text = "Wipe data", Tooltip = "Cannot be undone", Dangerous = true, Safety = true, Func = wipe })
+tab:AddButton({ Text = "Primary" }):AddButton({ Text = "Sub button" }) -- two buttons sharing one row
+```
+
+`Text`, `Func`, `Icon` (left of the text), `Safety` (click twice), `Tooltip`, `DisabledTooltip`, `Dangerous` (red text),
+`Disabled`, `Visible`. Methods: `SetIcon(icon)` (nil removes it), `SetDisabled(bool)`, `SetVisible(bool)`, `AddButton(settings)`, `Destroy()`.
+Chained buttons share the row; if there is no room for another one it starts a new row.
+
+## Toggles
+
+`AddToggle` creates and returns the toggle. Listen with `OnChanged`.
+
+```lua
+local autoFarm = tab:AddToggle({ Name = "Auto farm", Default = false, Tooltip = "Farms nearby enemies" })
+autoFarm:OnChanged(function(state) print("Auto farm is now", state) end)
+tab:AddToggle({ Name = "Show ESP", Checkbox = true })          -- a checkbox instead of a switch
+autoFarm:SetState(true)                                        -- runs the callbacks
+autoFarm:SetState(false, { Callback = false })                 -- changes it without running its callback
+```
+
+Settings: `Name`, `Default`, `Tooltip`, `DisabledTooltip`, `Checkbox`, `Callback`, `Dangerous`, `Disabled`, `Visible`.
+Methods: `SetState(state, { Callback })`, `SetName`, `SetDisabled`, `SetVisible`, `OnChanged(callback)`, `Destroy()`. `toggle.Value` is the current state.
+
+## Inputs
+
+`AddInput` creates and returns the input. Listen with `OnChanged`.
+
+```lua
+local name = tab:AddInput({ Name = "Player name", Placeholder = "Type a name", InputMode = "Alphabetic", MaxLength = 16 })
+name:OnChanged(function(text) print("Name:", text) end)
+
+-- Numeric: the box shrinks to half the row with "-" and "+" around it; the free half takes a chained button.
+local quantity = tab:AddInput({ Name = "Quantity", InputMode = "Numeric", Default = 3, Minimum = 0, Maximum = 10, Stepper = { Step = 1 } })
+quantity:AddButton({ Text = "Reset", Func = function() quantity:SetText(3) end })
+```
+
+Settings: `Name`, `Default`, `InputMode` (`"Alphabetic"`, `"Alphanumeric"`, `"Numeric"`), `ClearOnFocus`, `Placeholder`, `AllowEmpty`,
+`MaxLength`, `Tooltip`, `DisabledTooltip`, `Callback`, `CallbackOnEnter`, `Disabled`, `Visible`; numeric inputs also take `Minimum`, `Maximum`
+and `Stepper = { Step, Rounding }`. Methods: `SetName`, `SetText(text, { Callback })`, `SetDisabled`, `SetVisible`, `OnChanged`, `AddButton`, `Destroy`.
+
+## Dividers
+
+A `Divider` adds separation between elements. It is purely visual (no options, no callbacks) and is drawn as a groove etched
+into the glass, with a soft accent glint. Give it text and the line splits around it.
+
+```lua
+-- Text, Margin (default 0), MarginTop and MarginBottom (default = Margin)
+tab:AddDivider()                                          -- a plain line
+tab:AddDivider({ Text = "Movement" })                     -- text in the middle (RichText works here too)
+subTab:AddDivider({ Text = "Combat", Margin = 8 })        -- 8 px more space above and below
+subTab:AddDivider({ MarginTop = 12, MarginBottom = 0 })   -- 12 px above, none below (MarginTop and MarginBottom override Margin)
+local custom = Lucent.Divider.new(someFrame, { Text = "Any parent works too", Margin = 6 })
+
+custom:Destroy() -- its only method
+```
+
+`margin` is spacing both directly above and directly below the divider; `marginTop` and `marginBottom` override it for one
+side (a `0` also works). Margins are added to the container's own 4px gap. Text that does not fit is cut off with an
+ellipsis. Dividers follow the `GlassInset*`, `Highlight`, `DividerTransparency`, `Accent`, `GlowTransparency`, `TextMuted`,
+`Font` and `TextSize` Theme keys.
 
 ## Animations
 
@@ -133,7 +200,7 @@ Icons that fail to load (bad id, Decal id, missing file) fall back to a lettered
 | Path                                      | Responsibility                                     |
 | ----------------------------------------- | -------------------------------------------------- |
 | `src/Core`                                | Main window, tabs, navigation, and window behavior |
-| `src/Elements`                            | Components: `Label` (more to come)                 |
+| `src/Elements`                            | Components: `Label`, `Divider`, `Button`, `Toggle`, `Input` (more to come)      |
 | `src/Systems`                             | Animation, acrylic effects, themes, cleanup, installer and loading panel |
 | `src/Assets`                              | Icon resolution, bundled images, executor file helpers |
 | `manifest.json`                           | The files the installer downloads (generated)       |

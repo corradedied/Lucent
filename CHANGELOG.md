@@ -8,6 +8,39 @@
 !   =   Changes, improvements, and tweaks
 
 ```
+
+## 0.5.0
+
+```diff
+! Tab:CreateLabel and Tab:CreateDivider (and the same on sub-tabs) are now Tab:AddLabel and Tab:AddDivider, to match AddButton,
+!   AddToggle and AddInput..
++ Inputs: tab:AddInput adds a glass text box with its name above it. Settings: Name, Default, InputMode, ClearOnFocus, Placeholder,
++   AllowEmpty, MaxLength, Tooltip, DisabledTooltip, Callback, CallbackOnEnter, Disabled, and Visible.
++ Numeric inputs take Minimum and Maximum and a Stepper = { Step = 1, Rounding = 0 } setting. The box shrinks to half the row and
++   gets a "-" and "+" button.
++ Inputs have SetName, SetText, SetDisabled, SetVisible, OnChanged, AddButton and Destroy. input.Value is the current value.
++   input:OnChanged(function(value) ... end) is the recommended way to listen. SetText runs the callbacks when the value changes,
++   unless you pass { Callback = false } as the second argument.
+! Every element now takes a settings table: tab:AddLabel({ Text = "...", Wrap = false, Size = 12, Visible = true }). The old positional
+!   form is deprecated but still works exactly as before.
++ Toggles: tab:AddToggle({ Name = "Auto farm", Callback = function(state) ... end }) adds a row with a switch that flips
++   between on and off. Settings: Name, Default, Tooltip, DisabledTooltip, Checkbox, Callback, Dangerous, Disabled
++   and Visible.
++ Toggles have SetState, SetName, SetDisabled, SetVisible, OnChanged and Destroy. toggle.Value is the current state.
++   toggle:OnChanged(function(state) ... end) is the recommended way to listen; it returns a connection you can Disconnect.
++   SetState runs the callbacks when the state really changes, unless you pass { Callback = false } as the second argument.
++ Buttons: tab:AddButton adds a glass button that runs your function when it's clicked. Settings: Text, Func, Icon, Safety, Tooltip,
++   DisabledTooltip, Dangerous, Disabled, and Visible. A ripple spreads from where you click.
++ Buttons have SetIcon, SetDisabled, SetVisible and Destroy.
++ Sub buttons: button:AddButton puts a second button in the same row and the two share it equally.
++ Tooltips: hovering over a button for a moment shows its Tooltip text next to the cursor (DisabledTooltip while it's disabled).
++ Theme: a new Danger color (red) for risky actions, used by Dangerous buttons.
++ Divider (src/Elements/Divider.lua): a visual separator between elements, drawn as a groove etched into the glass that fades
++   at both ends. It has no options and no callbacks; its only method is Destroy.
++   Divider.new: text defaults to nil, margin to 0, marginTop and marginBottom to margin.
++ Tab:AddDivider and SubTab:AddDivider add a divider to a tab/sub-tab page.
+```
+
 ## 0.4.0
 
 ```diff
@@ -29,7 +62,7 @@
 + Label:SetWrap(wrap, animate): disabling wrapping types the text backwards, deleting the characters that no longer
 +   fit one line while the label shrinks, then cuts the line off with "..."; turning it on types them back in while the
 +   label grows. The label's height follows the characters on screen. Pass false as the second argument to snap.
-+ Tab:CreateLabel and SubTab:CreateLabel add a label to a tab (every page) or to one sub-tab page, and Lucent.Label
++ Tab:AddLabel and SubTab:AddLabel add a label to a tab (every page) or to one sub-tab page, and Lucent.Label
 +   exposes the class.
 + Example.lua: a "Labels" tab that shows RichText, SetText, SetSize, SetWrap, SetVisible and Destroy.
 ! The asset system was rewritten around the new loading panel. The library's own images (assets/lucent_logo.png and

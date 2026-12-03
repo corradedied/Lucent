@@ -40,7 +40,7 @@ local function toKeyCode(key)
 	return DEFAULT_TOGGLE_KEY
 end
 
--- config (all optional):
+-- config:
 --   Title, Subtitle -> header text
 --   Logo -> any icon source (see Assets/Icons); false hides it; default is the Lucent mark
 --   LogoSize -> logo size in pixels (default Theme.Layout.LogoSize)

@@ -149,7 +149,11 @@ local appearance = window:CreateTab({ Name = "Appearance", Icon = "Palette", Ico
 local windowTab = window:CreateTab({ Name = "Window", Icon = 6031094678, Open = true })
 local icons = window:CreateTab({ Name = "Icons", Icon = customAsset or logoPath, IconTint = false })
 local tabs = window:CreateTab({ Name = "Tabs" }) -- no icon: lettered badge
+local buttons = window:CreateTab({ Name = "Buttons" })
+local toggles = window:CreateTab({ Name = "Toggles" })
+local inputs = window:CreateTab({ Name = "Inputs" })
 local labels = window:CreateTab({ Name = "Labels" })
+local dividers = window:CreateTab({ Name = "Dividers" })
 
 -- Appearance: live theme changes, split into sub-tabs ------------------------------------------
 -- Elements added to the tab itself (the Reset row) show on every page; the sub-tab containers
@@ -394,14 +398,151 @@ row(tabs, "Rename Appearance <-> Look", function()
 	end
 end)
 
--- Labels: Tab:CreateLabel(text, wrap, size, visible) ------------------------------------------
--- Every label supports RichText. Arguments: text (default nil), wrap (default true), size (default 14),
--- visible (default true). Methods: SetText, SetSize, SetWrap, SetVisible, Destroy.
-local intro = labels:CreateLabel(
-	'[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!'
-)
-labels:CreateLabel("Not wrapped: long text stays on one line and is cut off with an ellipsis at the end", false, 12)
-local secret = labels:CreateLabel("This label starts hidden", true, 14, false)
+-- Buttons: Tab:AddButton({ Text, Func, Icon, Safety, Tooltip, DisabledTooltip, Dangerous, Disabled, Visible }) ------
+-- A configuration table. Methods: SetIcon, SetDisabled, SetVisible, AddButton, Destroy.
+-- :AddButton(config) on a button puts a SubButton next to it; the row is shared equally.
+local buttonBasics = buttons:AddSubTab({ Name = "Basics" })
+local buttonStates = buttons:AddSubTab({ Name = "States" })
+
+buttonBasics:AddButton({
+	Text = "This is a button",
+	Func = function()
+		print("Button clicked!")
+		report("Button clicked!")
+	end,
+})
+buttonBasics:AddButton({
+	Text = "Dangerous button",
+	Tooltip = "This text is shown as you hover over the button",
+	Dangerous = true,
+	Func = function()
+		report("Dangerous Button clicked!")
+	end,
+})
+buttonBasics:AddButton({ Text = "Primary button", Func = function() report("primary clicked") end })
+	:AddButton({ Text = "Sub button", Func = function() report("sub button clicked") end })
+buttonBasics:AddButton({ Text = "Icon on the left", Icon = "10734898355", Func = function() report("icon button") end })
+buttonBasics:AddButton({ Text = "Safety (click twice)", Safety = true, Dangerous = true, Func = function() report("Safety fired") end })
+
+local iconToggle
+local iconButton = buttonStates:AddButton({ Text = "SetIcon: add / remove" })
+iconButton.Func = function()
+	iconToggle = not iconToggle
+	iconButton:SetIcon(iconToggle and "Palette" or nil)
+end
+local targetBtn = buttonStates:AddButton({
+	Text = "Target button",
+	Tooltip = "Hover tooltip",
+	DisabledTooltip = "Disabled: use the button below",
+	Func = function() report("Target clicked") end,
+})
+local disabledToggle = false
+buttonStates:AddButton({ Text = "SetDisabled", Func = function()
+	disabledToggle = not disabledToggle
+	targetBtn:SetDisabled(disabledToggle)
+end })
+buttonStates:AddButton({ Text = "SetVisible", Func = function()
+	targetBtn:SetVisible(not targetBtn.Visible)
+end })
+buttonStates:AddButton({ Text = "Add, then destroy after 2s", Func = function()
+	local temporary = buttonStates:AddButton({ Text = "Temporary", Dangerous = true })
+	task.delay(2, function()
+		temporary:Destroy()
+	end)
+end })
+buttonStates:AddButton({ Text = "Disabled from the start", Disabled = true, DisabledTooltip = "Not available" })
+
+-- Toggles: Tab:AddToggle({ Name, Default, Tooltip, DisabledTooltip, Checkbox, Callback, Dangerous, Disabled, Visible }) -----
+-- Methods: SetState, SetName, SetDisabled, SetVisible, OnChanged, Destroy. toggle.Value is the current state.
+local toggleBasics = toggles:AddSubTab({ Name = "Basics" })
+local toggleStates = toggles:AddSubTab({ Name = "States" })
+
+toggleBasics:AddToggle({
+	Name = "This is a toggle",
+	Callback = function(state)
+		report("Toggle: " .. tostring(state))
+	end,
+})
+local listened = toggleBasics:AddToggle({ Name = "Listen with OnChanged", Default = true, Tooltip = "Hover tooltip" })
+listened:OnChanged(function(state)
+	report("OnChanged: " .. tostring(state))
+end)
+toggleBasics:AddToggle({ Name = "This is a checkbox", Checkbox = true })
+toggleBasics:AddToggle({ Name = "Dangerous toggle", Dangerous = true })
+toggleBasics:AddToggle({ Name = "Dangerous checkbox", Checkbox = true, Dangerous = true, Default = true })
+
+local targetToggle = toggleStates:AddToggle({
+	Name = "Target toggle",
+	Tooltip = "Hover tooltip",
+	DisabledTooltip = "Disabled: use the button below",
+})
+toggleStates:AddButton({ Text = "SetState (flip it)", Func = function() targetToggle:SetState(not targetToggle.Value) end })
+toggleStates:AddButton({ Text = "SetState without callbacks", Func = function() targetToggle:SetState(not targetToggle.Value, { Callback = false }) end })
+toggleStates:AddButton({ Text = "SetState with callbacks", Func = function() targetToggle:SetState(not targetToggle.Value)() end })
+local renamed = false
+toggleStates:AddButton({ Text = "SetName", Func = function()
+	renamed = not renamed
+	targetToggle:SetName(renamed and "Renamed toggle" or "Target toggle")
+end })
+toggleStates:AddButton({ Text = "SetDisabled", Func = function() targetToggle:SetDisabled(not targetToggle.Disabled) end })
+toggleStates:AddButton({ Text = "SetVisible", Func = function() targetToggle:SetVisible(not targetToggle.Visible) end })
+toggleStates:AddToggle({ Name = "Disabled from the start", Disabled = true, DisabledTooltip = "Not available" })
+
+targetToggle:OnChanged(function(value)
+	if value then
+		print(targetToggle.Name .. ": enabled")
+	else
+		print(targetToggle.Name .. ": disabled")
+	end
+end)
+
+-- Inputs: Tab:AddInput({ Name, Default, InputMode, ClearOnFocus, Placeholder, AllowEmpty, MaxLength, Tooltip, DisabledTooltip,
+-- Callback, CallbackOnEnter, Disabled, Visible }) ------------------------------------------------------------------------
+-- InputMode "Numeric" adds Minimum, Maximum and Stepper = { Step, Rounding }, shrinks the box to half the row and puts "-" and "+"
+-- around it. The free half takes one chained button: input:AddButton({...}), or button:AddInput({...}) the other way round.
+-- Methods: SetName, SetText, SetDisabled, SetVisible, OnChanged, AddButton, Destroy. input.Value is the current value.
+local inputText = inputs:AddSubTab({ Name = "Text" })
+local inputNumbers = inputs:AddSubTab({ Name = "Numbers" })
+
+inputText:AddInput({
+	Name = "Alphanumeric (the default mode)",
+	Placeholder = "Letters and numbers only",
+	Tooltip = "Anything else you type is rejected",
+	Callback = function(text)
+		report("Input: " .. text)
+	end,
+})
+local letters = inputText:AddInput({ Name = "Alphabetic, at most 8 characters", InputMode = "Alphabetic", MaxLength = 8, AllowEmpty = true })
+letters:OnChanged(function(text)
+	report("Letters: '" .. text .. "'")
+end)
+inputText:AddInput({ Name = "Only reports when Enter is pressed", CallbackOnEnter = true, ClearOnFocus = false, Default = "Press Enter", Callback = function(text) report("Entered: " .. text) end })
+inputText:AddInput({ Name = "Empty falls back to 'none'", AllowEmpty = "none", Default = "none", ClearOnFocus = false })
+inputText:AddInput({ Name = "Disabled", Default = "Locked", Disabled = true, DisabledTooltip = "Not available" })
+
+local quantity = inputNumbers:AddInput({
+	Name = "Quantity (0 to 10)",
+	InputMode = "Numeric",
+	Default = 3,
+	Minimum = 0,
+	Maximum = 10,
+	Callback = function(value)
+		report("Quantity: " .. value)
+	end,
+})
+quantity:AddButton({ Text = "Reset", Func = function() quantity:SetText(3) end })
+inputNumbers:AddInput({ Name = "Opacity (steps of 0.25)", InputMode = "Numeric", Default = 1, Minimum = 0, Maximum = 1, Stepper = { Step = 0.25 } })
+inputNumbers:AddButton({ Text = "Button first" }):AddInput({ Name = "Count", InputMode = "Numeric" })
+inputNumbers:AddButton({ Text = "SetText(7) without callbacks", Func = function() quantity:SetText(7, { Callback = false }) end })
+
+-- Labels: Tab:AddLabel({ Text, Wrap, Size, Visible }) ------------------------------------------
+-- Every label supports RichText. Settings: Text (default nil), Wrap (default true), Size (default 14),
+-- Visible (default true). Methods: SetText, SetSize, SetWrap, SetVisible, Destroy.
+local intro = labels:AddLabel({
+	Text = '[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!',
+})
+labels:AddLabel({ Text = "Not wrapped: long text stays on one line and is cut off with an ellipsis at the end", Wrap = false, Size = 12 })
+local secret = labels:AddLabel({ Text = "This label starts hidden", Size = 14, Visible = false })
 
 local introTexts = {
 	'<b>Bold</b>, <i>italic</i>, <u>underline</u> and <font color="rgb(255,120,160)">colors</font>',
@@ -416,7 +557,7 @@ local sizes = cycle({ 18, 22, 14 })
 row(labels, "SetSize: cycle 18 / 22 / 14", function()
 	intro:SetSize(sizes())
 end)
-local wrapped = labels:CreateLabel("SetWrap: this longer line wraps onto more lines until wrapping is switched off", true, 13)
+local wrapped = labels:AddLabel({ Text = "SetWrap: this longer line wraps onto more lines until wrapping is switched off", Size = 13 })
 row(labels, "SetWrap: type out / retract the overflow", function()
 	wrapped:SetWrap(not wrapped.Wrapped)
 end)
@@ -424,13 +565,45 @@ row(labels, "SetVisible: show / hide the hidden label", function()
 	secret:SetVisible(not secret.Visible)
 end)
 row(labels, "Add a label, then destroy it 2s later", function()
-	local temporary = labels:CreateLabel("<i>Temporary label</i> - gone in 2 seconds")
+	local temporary = labels:AddLabel({ Text = "<i>Temporary label</i> - gone in 2 seconds" })
 	task.delay(2, function()
 		temporary:SetVisible(false) -- fades out, then its space is released
 		task.wait(0.4)
 		temporary:Destroy()
 	end)
 end)
+
+-- Dividers: Tab:AddDivider({ Text, Margin, MarginTop, MarginBottom }) ---------------------------------
+-- A divider only separates elements: it has no options and no callbacks, and its one method is Destroy.
+-- Arguments: text (default nil = a plain line), margin (default 0, above and below), marginTop and marginBottom
+-- (default margin; they take priority over it). SubTab:AddDivider takes the same arguments.
+local dividerBasics = dividers:AddSubTab({ Name = "Basics" })
+local dividerSpacing = dividers:AddSubTab({ Name = "Spacing" })
+
+dividerBasics:AddLabel({ Text = "Above a plain divider", Size = 13 })
+dividerBasics:AddDivider()
+dividerBasics:AddLabel({ Text = "Below it. The next divider has text in the middle:", Size = 13 })
+dividerBasics:AddDivider({ Text = "Section" })
+dividerBasics:AddLabel({ Text = "Divider text supports RichText, like every Lucent text:", Size = 13 })
+dividerBasics:AddDivider({ Text = '<font color="rgb(73, 230, 133)">Rich</font> <b>Text</b>' })
+dividerBasics:AddLabel({ Text = "Text that does not fit is cut off with an ellipsis:", Size = 13 })
+dividerBasics:AddDivider({ Text = "A very long divider title that is far too wide for this panel" })
+row(dividerBasics, "Add a divider, then destroy it 2s later", function()
+	local temporary = dividerBasics:AddDivider({ Text = "Temporary", Margin = 6 })
+	task.delay(2, function()
+		temporary:Destroy() -- removes it and its space
+	end)
+end)
+
+dividerSpacing:AddLabel({ Text = "Margin = 0 (the default): only the container's own 4px gap", Size = 13 })
+dividerSpacing:AddDivider({ Text = "Default" })
+dividerSpacing:AddLabel({ Text = "Margin = 12: 12px more above and below", Size = 13 })
+dividerSpacing:AddDivider({ Text = "Margin = 12", Margin = 12 })
+dividerSpacing:AddLabel({ Text = "MarginTop = 18 and MarginBottom = 0 override Margin = 4", Size = 13 })
+dividerSpacing:AddDivider({ Text = "Top 18, bottom 0", Margin = 4, MarginTop = 18, MarginBottom = 0 })
+dividerSpacing:AddLabel({ Text = "Only MarginBottom = 14 (a plain line works too):", Size = 13 })
+dividerSpacing:AddDivider({ MarginBottom = 14 })
+dividerSpacing:AddLabel({ Text = "The end", Size = 13 })
 
 -- Signals ------------------------------------------------------------------------------------
 window.VisibleChanged:Connect(function(visible)

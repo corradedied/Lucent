@@ -13,6 +13,7 @@ local values = {
 	Text = Color3.fromRGB(240, 243, 248),
 	TextMuted = Color3.fromRGB(150, 158, 174),
 	Highlight = Color3.fromRGB(255, 255, 255),
+	Danger = Color3.fromRGB(255, 96, 96), -- text of risky actions (Button Dangerous = true)
 	HoverTransparency = 0.93, -- flat hover fill for custom elements (glass elements use the Glass* keys)
 	PressTransparency = 0.88,
 	StrokeColor = Color3.fromRGB(255, 255, 255),

@@ -2,14 +2,14 @@
 -- <b>bold</b> or <font color="rgb(73, 230, 133)">colored</font> works in every label:
 --
 --	local label = Label.new(tab:GetContainer(), "[<font color=\"rgb(73, 230, 133)\">Lucent</font>] <b>Rich Text</b>!")
---	-- or, from a tab / sub-tab: tab:CreateLabel(text, wrap, size, visible)
+--	-- or, from a tab / sub-tab: tab:AddLabel({ Text = "...", Wrap = false, Size = 12 })
 --
--- Label.new(parent, text, wrap, size, visible)
+-- Label.new(parent, config)   config keys: Text, Wrap, Size, Visible
 --	parent    Instance the label is parented to
---	text      the text (default nil = empty)
---	wrap      wrap long text onto more lines (default true); false keeps one line and cuts it off with "..."
---	size      text size in pixels (default 14)
---	visible   whether the label is shown (default true)
+--	Text      the text (default nil = empty)
+--	Wrap      wrap long text onto more lines (default true); false keeps one line and cuts it off with "..."
+--	Size      text size in pixels (default 14)
+--	Visible   whether the label is shown (default true)
 --
 -- Methods: SetText, SetSize, SetWrap, SetVisible, Destroy. SetText, SetSize, SetWrap and SetVisible animate by
 -- default; pass false as the last argument to snap instead.
@@ -83,6 +83,10 @@ local function largest(low, high, fits)
 end
 
 function Label.new(parent, text, wrap, size, visible)
+	if type(text) == "table" then
+		local config = text
+		text, wrap, size, visible = config.Text, config.Wrap, config.Size, config.Visible
+	end
 	assert(typeof(parent) == "Instance", "Lucent: Label.new expects the Instance to parent the label to")
 
 	local self = setmetatable({}, Label)
