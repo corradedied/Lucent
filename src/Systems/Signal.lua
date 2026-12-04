@@ -1,5 +1,5 @@
 -- Signal: tiny event class (no BindableEvents, so nothing extra is parented to the game).
-local import = ...
+local _import = ...
 
 local Connection = {}
 Connection.__index = Connection

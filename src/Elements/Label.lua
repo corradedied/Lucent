@@ -21,6 +21,7 @@ local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
+local KeyPicker = import("Elements/KeyPicker")
 
 local TextService = Services.TextService
 local RunService = Services.RunService
@@ -404,6 +405,53 @@ function Label:SetVisible(visible, animate)
 			root.Visible = false
 		end
 	end)
+end
+
+-- KeyPickers fill the top right of the first line. Reserve prevents the text from colliding with it.
+function Label:_keyHost()
+	return {
+		Parent = self.Root,
+		Right = 0,
+		Top = true,
+		Reserve = function(width)
+			if self._destroyed then
+				return
+			end
+			local root = self.Root
+			local padding = root:FindFirstChildOfClass("UIPadding")
+			local limit = root:FindFirstChildOfClass("UISizeConstraint")
+			if width <= 0 then
+				if padding then
+					padding:Destroy()
+				end
+				if limit then
+					limit:Destroy()
+				end
+				return
+			end
+			if not padding then
+				padding = Instance.new("UIPadding")
+				padding.Parent = root
+			end
+			if not limit then
+				limit = Instance.new("UISizeConstraint")
+				limit.Parent = root
+			end
+			padding.PaddingRight = UDim.new(0, width)
+			limit.MinSize = Vector2.new(0, 22) -- tall enough for the badge
+			-- the padding also insets the badges' holder, so move it back out to the label's right edge
+			local holder = self._keyHolder
+			if holder then
+				holder.Position = UDim2.new(1, width, 0, 0)
+			end
+		end,
+	}
+end
+
+-- Chains a KeyPicker onto this label (see Elements/KeyPicker for the config).
+function Label:AddKeyPicker(config)
+	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Label")
+	return KeyPicker.new(self, config)
 end
 
 -- Stops the label: later method calls do nothing, pending fades are dropped, connections are dropped.

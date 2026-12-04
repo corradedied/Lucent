@@ -21,7 +21,7 @@
 --
 -- Methods: SetState(state, options), SetName(name), SetDisabled(disabled), SetVisible(visible), OnChanged(callback), Destroy().
 -- toggle.Value is the current state. SetState fires the callbacks when the state really changes; pass { Callback = false }
--- as the second argument to change it without firing them. OnChanged returns a connection: connection:Disconnect() to stop.
+-- as the second argument to change it without firing.
 local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
@@ -29,9 +29,12 @@ local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
+local Overlay = import("Systems/Overlay")
+local KeyPicker = import("Elements/KeyPicker")
 
 local Toggle = {}
 Toggle.__index = Toggle
+Toggle._dependencyKind = "Toggle" -- can be the source of a DependencyBox condition
 
 local HEIGHT = 32
 local SIDE = 10 -- padding left and right of the row
@@ -187,6 +190,7 @@ function Toggle.new(parent, config)
 	self._content = content
 
 	local controlWidth = self.Checkbox and BOX or TRACK_W
+	self._controlWidth = controlWidth
 	local label = Instance.new("TextLabel")
 	label.Name = "Name"
 	label.Position = UDim2.fromOffset(SIDE, 0)
@@ -289,32 +293,49 @@ function Toggle.new(parent, config)
 	end
 	self:_applyControl(false)
 
+	-- only the switch (or the checkbox) can be interacted with, not the whole row
+	local hit = Instance.new("TextButton")
+	hit.Name = "Hit"
+	hit.AnchorPoint = Vector2.new(1, 0.5)
+	hit.Position = UDim2.new(1, -(SIDE - 4), 0.5, 0)
+	hit.Size = UDim2.fromOffset(controlWidth + 8, 28)
+	hit.BackgroundTransparency = 1
+	hit.BorderSizePixel = 0
+	hit.AutoButtonColor = false
+	hit.Text = ""
+	hit.ZIndex = 4
+	hit.Parent = content
+	self._hit = hit
+
 	-- interaction: the state flips when the button is pressed
 	local janitor = self._janitor
-	janitor:Add(surface.MouseEnter:Connect(function()
+	janitor:Add(hit.MouseEnter:Connect(function()
 		self._hover = true
 		if not self.Disabled then
 			self._glass:SetHover(true)
 		end
 	end))
-	janitor:Add(surface.MouseLeave:Connect(function()
+	janitor:Add(hit.MouseLeave:Connect(function()
 		self._hover = false
 		self._pressHandled = false
 		self._glass:SetHover(false)
 		self:_setPressed(false)
 	end))
-	janitor:Add(surface.MouseButton1Down:Connect(function()
-		if self.Disabled then
+	janitor:Add(hit.MouseButton1Down:Connect(function()
+		if self.Disabled or Overlay.IsOpen() then
 			return
 		end
 		self._pressHandled = true
 		self:_setPressed(true)
 		self:SetState(not self.Value)
 	end))
-	janitor:Add(surface.MouseButton1Up:Connect(function()
+	janitor:Add(hit.MouseButton1Up:Connect(function()
 		self:_setPressed(false)
 	end))
-	janitor:Add(surface.MouseButton1Click:Connect(function()
+	janitor:Add(hit.MouseButton1Click:Connect(function()
+		if Overlay.IsOpen() then
+			return
+		end
 		if self._pressHandled then
 			self._pressHandled = false
 			return
@@ -375,7 +396,7 @@ function Toggle:SetState(state, options)
 	end
 end
 
--- Calls callback(state) whenever the state changes. Returns a connection (connection:Disconnect()).
+-- Calls callback(state) whenever the state changes. Returns a connection.
 function Toggle:OnChanged(callback)
 	assert(type(callback) == "function", "Lucent: Toggle:OnChanged expects a function")
 	return self.Changed:Connect(function(state)
@@ -408,6 +429,26 @@ function Toggle:SetDisabled(disabled)
 		self._glass:SetHover(true)
 	end
 	Tooltip.Refresh(self.Instance)
+end
+
+-- KeyPickers are on the left of the switch. Reserve narrows the name so it never runs under them.
+function Toggle:_keyHost()
+	return {
+		Parent = self.Instance,
+		Right = SIDE + self._controlWidth + 8,
+		Dim = self._content,
+		Reserve = function(width)
+			if not self._destroyed then
+				self._label.Size = UDim2.new(1, -(SIDE * 2 + self._controlWidth + 8 + width), 1, 0)
+			end
+		end,
+	}
+end
+
+-- Chains a KeyPicker onto this toggle.
+function Toggle:AddKeyPicker(config)
+	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Toggle")
+	return KeyPicker.new(self, config)
 end
 
 -- Fades the toggle in or out; the space it takes shrinks and grows with it, so no gap is left behind.

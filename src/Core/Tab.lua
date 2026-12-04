@@ -1,15 +1,11 @@
 -- Tab: links a core-window row (TabButton) to its floating panel (TabPanel) and exposes the
 -- public API developers use to open/close it and to fill it with elements.
 local import = ...
+local Builder = import("Core/Builder")
 local Signal = import("Systems/Signal")
 local TabButton = import("Core/TabButton")
 local TabPanel = import("Core/TabPanel")
 local SubTab = import("Core/SubTab")
-local Label = import("Elements/Label")
-local Divider = import("Elements/Divider")
-local Button = import("Elements/Button")
-local Toggle = import("Elements/Toggle")
-local Input = import("Elements/Input")
 
 local Tab = {}
 Tab.__index = Tab
@@ -51,33 +47,9 @@ function Tab:GetContainer()
 	return self.Panel.Content
 end
 
--- Adds a Label to a tab's container.
--- config: Text (default nil), Wrap (default true), Size (default 14), Visible (default true).
-function Tab:AddLabel(text, wrap, size, visible)
-	return Label.new(self:GetContainer(), text, wrap, size, visible)
-end
-
--- Adds a Divider to a tab's container.
--- config: Text (default nil), Margin (default 0), MarginTop and MarginBottom (default Margin).
-function Tab:AddDivider(text, margin, marginTop, marginBottom)
-	return Divider.new(self:GetContainer(), text, margin, marginTop, marginBottom)
-end
-
--- Adds a Button. config: Text, Func, Icon, Safety, Tooltip, DisabledTooltip, Dangerous, Disabled, Visible.
-function Tab:AddButton(config)
-	return Button.new(self:GetContainer(), config)
-end
-
--- Adds a Toggle. config: Name, Default, Tooltip, DisabledTooltip, Checkbox, Callback, Dangerous, Disabled, Visible.
-function Tab:AddToggle(config)
-	return Toggle.new(self:GetContainer(), config)
-end
-
--- Adds an Input. config: Name, Default, InputMode, ClearOnFocus, Placeholder, AllowEmpty, MaxLength, Tooltip, DisabledTooltip,
--- Callback, CallbackOnEnter, Disabled, Visible, and for InputMode = "Numeric" also Minimum, Maximum and Stepper.
-function Tab:AddInput(config)
-	return Input.new(self:GetContainer(), config)
-end
+Builder.Mixin(Tab, function(self)
+	return self.Panel.Content
+end)
 
 function Tab:IsOpen()
 	return self._open

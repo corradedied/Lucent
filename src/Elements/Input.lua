@@ -43,10 +43,12 @@ local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
+local Overlay = import("Systems/Overlay")
 local Button = import("Elements/Button")
 
 local Input = {}
 Input.__index = Input
+Input._dependencyKind = "Input" -- can be the source of a DependencyBox condition
 
 local Row = Button.Row
 
@@ -276,7 +278,7 @@ end
 function Input:_bindStepper(button, direction)
 	local janitor = self._janitor
 	janitor:Add(button.MouseButton1Down:Connect(function()
-		if self.Disabled then
+		if self.Disabled or Overlay.IsOpen() then
 			return
 		end
 		self._holdToken += 1
@@ -562,7 +564,7 @@ function Input.new(parent, config, row)
 	return self
 end
 
--- Calls callback(value) whenever the value changes. Returns a connection (connection:Disconnect()).
+-- Calls callback(value) whenever the value changes. Returns a connection.
 function Input:OnChanged(callback)
 	assert(type(callback) == "function", "Lucent: Input:OnChanged expects a function")
 	return self.Changed:Connect(function(value)

@@ -35,8 +35,9 @@ function Container.Create(name)
 	end
 
 	if not parented then
-		local protect = (typeof(protect_gui) == "function" and protect_gui)
-			or (typeof(protectgui) == "function" and protectgui)
+		local env: any = typeof(getgenv) == "function" and getgenv() or {}
+		local protect = (typeof(env.protect_gui) == "function" and env.protect_gui)
+			or (typeof(env.protectgui) == "function" and env.protectgui)
 		if protect then
 			pcall(protect, gui)
 		end

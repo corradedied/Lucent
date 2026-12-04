@@ -152,6 +152,9 @@ local tabs = window:CreateTab({ Name = "Tabs" }) -- no icon: lettered badge
 local buttons = window:CreateTab({ Name = "Buttons" })
 local toggles = window:CreateTab({ Name = "Toggles" })
 local inputs = window:CreateTab({ Name = "Inputs" })
+local sliders = window:CreateTab({ Name = "Sliders" })
+local dropdowns = window:CreateTab({ Name = "Dropdowns" })
+local keybinds = window:CreateTab({ Name = "Keybinds" })
 local labels = window:CreateTab({ Name = "Labels" })
 local dividers = window:CreateTab({ Name = "Dividers" })
 
@@ -398,9 +401,7 @@ row(tabs, "Rename Appearance <-> Look", function()
 	end
 end)
 
--- Buttons: Tab:AddButton({ Text, Func, Icon, Safety, Tooltip, DisabledTooltip, Dangerous, Disabled, Visible }) ------
--- A configuration table. Methods: SetIcon, SetDisabled, SetVisible, AddButton, Destroy.
--- :AddButton(config) on a button puts a SubButton next to it; the row is shared equally.
+-- Buttons: Tab:AddButton({}) ------
 local buttonBasics = buttons:AddSubTab({ Name = "Basics" })
 local buttonStates = buttons:AddSubTab({ Name = "States" })
 
@@ -452,8 +453,7 @@ buttonStates:AddButton({ Text = "Add, then destroy after 2s", Func = function()
 end })
 buttonStates:AddButton({ Text = "Disabled from the start", Disabled = true, DisabledTooltip = "Not available" })
 
--- Toggles: Tab:AddToggle({ Name, Default, Tooltip, DisabledTooltip, Checkbox, Callback, Dangerous, Disabled, Visible }) -----
--- Methods: SetState, SetName, SetDisabled, SetVisible, OnChanged, Destroy. toggle.Value is the current state.
+-- Toggles: Tab:AddToggle({}) -----
 local toggleBasics = toggles:AddSubTab({ Name = "Basics" })
 local toggleStates = toggles:AddSubTab({ Name = "States" })
 
@@ -478,7 +478,7 @@ local targetToggle = toggleStates:AddToggle({
 })
 toggleStates:AddButton({ Text = "SetState (flip it)", Func = function() targetToggle:SetState(not targetToggle.Value) end })
 toggleStates:AddButton({ Text = "SetState without callbacks", Func = function() targetToggle:SetState(not targetToggle.Value, { Callback = false }) end })
-toggleStates:AddButton({ Text = "SetState with callbacks", Func = function() targetToggle:SetState(not targetToggle.Value)() end })
+toggleStates:AddButton({ Text = "SetState with callbacks", Func = function() targetToggle:SetState(not targetToggle.Value) end })
 local renamed = false
 toggleStates:AddButton({ Text = "SetName", Func = function()
 	renamed = not renamed
@@ -496,11 +496,7 @@ targetToggle:OnChanged(function(value)
 	end
 end)
 
--- Inputs: Tab:AddInput({ Name, Default, InputMode, ClearOnFocus, Placeholder, AllowEmpty, MaxLength, Tooltip, DisabledTooltip,
--- Callback, CallbackOnEnter, Disabled, Visible }) ------------------------------------------------------------------------
--- InputMode "Numeric" adds Minimum, Maximum and Stepper = { Step, Rounding }, shrinks the box to half the row and puts "-" and "+"
--- around it. The free half takes one chained button: input:AddButton({...}), or button:AddInput({...}) the other way round.
--- Methods: SetName, SetText, SetDisabled, SetVisible, OnChanged, AddButton, Destroy. input.Value is the current value.
+-- Inputs: Tab:AddInput({}) ------------------------------------------------------------------------
 local inputText = inputs:AddSubTab({ Name = "Text" })
 local inputNumbers = inputs:AddSubTab({ Name = "Numbers" })
 
@@ -535,9 +531,159 @@ inputNumbers:AddInput({ Name = "Opacity (steps of 0.25)", InputMode = "Numeric",
 inputNumbers:AddButton({ Text = "Button first" }):AddInput({ Name = "Count", InputMode = "Numeric" })
 inputNumbers:AddButton({ Text = "SetText(7) without callbacks", Func = function() quantity:SetText(7, { Callback = false }) end })
 
--- Labels: Tab:AddLabel({ Text, Wrap, Size, Visible }) ------------------------------------------
--- Every label supports RichText. Settings: Text (default nil), Wrap (default true), Size (default 14),
--- Visible (default true). Methods: SetText, SetSize, SetWrap, SetVisible, Destroy.
+-- Dropdowns: Tab:AddDropdown({}) ----------------------------------------------------------------------------------------
+local dropdownBasics = dropdowns:AddSubTab({ Name = "Basics" })
+local dropdownSpecial = dropdowns:AddSubTab({ Name = "Players & Teams" })
+local dropdownApi = dropdowns:AddSubTab({ Name = "Methods" })
+
+local single = dropdownBasics:AddDropdown({ Name = "A dropdown", Values = { "This", "is", "a", "dropdown" }, Default = 1 })
+single:OnChanged(function(value)
+	report("Selected value: " .. tostring(value))
+end)
+
+-- Dictionary Values: the key is what is received, the value is what the user sees.
+local items = dropdownBasics:AddDropdown({
+	Name = "Dictionary + Multi + DragSelect",
+	Values = { item01 = "Excalibur", item05 = "Aegis Shield", item07 = "Longbow", item08 = "Quiver of Endless Arrows" },
+	Default = "item01",
+	Multi = true,
+	DragSelect = true,
+	Tooltip = "Click, or press and drag over several rows",
+})
+items:OnChanged(function(value)
+	for key in value do
+		report(key .. " -> " .. items.Values[key])
+	end
+end)
+
+dropdownBasics:AddDropdown({
+	Name = "Searchable list with dividers and disabled values",
+	Searchable = true,
+	MaxVisible = 6,
+	Values = {
+		"Sword", "Axe",
+		Lucent:DropdownDivider(),
+		"Bow",
+		Lucent:DropdownDivider("Rare items"),
+		"Dragon Blade", "Void Staff", "Wand", "Mace", "Dagger", "Spear", "Hammer",
+	},
+	DisabledValues = { "Axe", "Wand" },
+	ValueImages = { Sword = 10709791437, Bow = 10709791437 },
+})
+dropdownBasics:AddDropdown({
+	Name = "KeepDisabledPosition",
+	Values = { "Alpha", "Beta", "Gamma", "Delta" },
+	DisabledValues = { "Alpha", "Gamma" },
+	KeepDisabledPosition = true,
+	AllowNone = false,
+})
+local large = {}
+for index = 1, 2000 do
+	large[index] = "Item " .. index
+end
+dropdownBasics:AddDropdown({ Name = "2000 values (a fixed pool of rows)", Values = large, Default = 1200, Searchable = true })
+
+dropdownSpecial:AddDropdown({ Name = "Players (with headshots)", SpecialType = "Player", PlayerImages = true })
+dropdownSpecial:AddDropdown({ Name = "Players (without you)", SpecialType = "Player", ExcludeLocalPlayer = true, Multi = true })
+dropdownSpecial:AddDropdown({ Name = "Teams", SpecialType = "Team" })
+
+local target = dropdownApi:AddDropdown({ Name = "Target dropdown", Values = { "Red", "Green", "Blue" }, Default = "Green", Tooltip = "Hover tooltip", DisabledTooltip = "Disabled: use the button below" })
+dropdownApi:AddButton({ Text = "SetValue(\"Blue\")", Func = function() target:SetValue("Blue") end })
+dropdownApi:AddButton({ Text = "SetValue(\"Red\") without callbacks", Func = function() target:SetValue("Red", { Callback = false }) end })
+dropdownApi:AddButton({ Text = "SetValues / AddValues", Func = function()
+	if target.Values[1] == "Red" then
+		target:SetValues({ "Cyan", "Magenta", "Yellow" })
+	else
+		target:SetValues({ "Red", "Green", "Blue" })
+		target:AddValues({ "Purple" })
+	end
+end })
+dropdownApi:AddButton({ Text = "SetDisabledValues({ Blue })", Func = function() target:SetDisabledValues({ "Blue" }) end })
+dropdownApi:AddButton({ Text = "SetName", Func = function() target:SetName(target.Name == "Target dropdown" and "Renamed dropdown" or "Target dropdown") end })
+dropdownApi:AddButton({ Text = "SetDisabled", Func = function() target:SetDisabled(not target.Disabled) end })
+dropdownApi:AddButton({ Text = "SetVisible", Func = function() target:SetVisible(not target.Visible) end })
+
+-- Sliders: Tab:AddSlider({}) -------------------------------------------------------
+local sliderBasics = sliders:AddSubTab({ Name = "Basics" })
+local sliderStates = sliders:AddSubTab({ Name = "States" })
+
+local sensitivity = sliderBasics:AddSlider({ Name = "Sensitivity", Default = 50, Min = 0, Max = 100, Rounding = 0, Suffix = "%" })
+sensitivity:OnChanged(function(value)
+	report("Sensitivity: " .. value)
+end)
+sliderBasics:AddSlider({ Name = "Step of 10 (HideMax)", Default = 20, Step = 10, HideMax = true, Prefix = "$", Tooltip = "Drags in steps of 10" })
+sliderBasics:AddSlider({ Name = "Decimals", Default = 0.5, Min = 0, Max = 1, Rounding = 2, Step = 0.25 })
+sliderBasics:AddSlider({ Name = "Compact (the name is hidden)", Default = 52, Compact = true })
+sliderBasics:AddSlider({ Name = "Double click the value to type", Default = 5, Min = 0, Max = 10, AllowInput = true, Tooltip = "Double click the value on the top right" })
+sliderBasics:AddSlider({ Name = "Typed values may leave the range", Default = 5, Min = 0, Max = 10, AllowInput = true, AllowOutOfRange = true })
+-- A Step that cannot reach Max is dropped with a warning:
+sliderBasics:AddSlider({ Name = "Step 10, Max 99 (warns)", Max = 99, Step = 10 })
+
+local sliderTarget = sliderStates:AddSlider({ Name = "Target slider", Default = 30, Tooltip = "Hover tooltip", DisabledTooltip = "Disabled: use the button below" })
+sliderStates:AddButton({ Text = "SetValue(80)", Func = function() sliderTarget:SetValue(80) end })
+sliderStates:AddButton({ Text = "SetValue(10) without callbacks", Func = function() sliderTarget:SetValue(10, { Callback = false }) end })
+sliderStates:AddButton({ Text = "SetMax(50) / SetMax(100)", Func = function() sliderTarget:SetMax(sliderTarget.Max == 100 and 50 or 100) end })
+sliderStates:AddButton({ Text = "SetPrefix / SetSuffix", Func = function()
+	sliderTarget:SetPrefix(sliderTarget.Prefix == "" and "~" or "")
+	sliderTarget:SetSuffix(sliderTarget.Suffix == "" and " studs" or "")
+end })
+sliderStates:AddButton({ Text = "SetName", Func = function() sliderTarget:SetName(sliderTarget.Name == "Target slider" and "Renamed slider" or "Target slider") end })
+sliderStates:AddButton({ Text = "SetDisabled", Func = function() sliderTarget:SetDisabled(not sliderTarget.Disabled) end })
+sliderStates:AddButton({ Text = "SetVisible", Func = function() sliderTarget:SetVisible(not sliderTarget.Visible) end })
+
+-- Keybinds: toggle / button / label :AddKeyPicker({}) -------------------------------------------------------------------------------------------
+local keybindBasics = keybinds:AddSubTab({ Name = "Basics" })
+local keybindApi = keybinds:AddSubTab({ Name = "Methods" })
+
+local autoFarm = keybindBasics:AddToggle({ Name = "Enable Auto Farm" })
+local autoFarmKey = autoFarm:AddKeyPicker({ Name = "Auto Farm Key", Default = "F", Mode = "Toggle", SyncState = true })
+autoFarmKey:OnClick(function() report("keybind clicked, active: " .. tostring(autoFarmKey:GetState())) end)
+autoFarmKey:OnChanged(function(key, mode) report("keybind is now " .. key .. " (" .. mode .. ")") end)
+
+local lockpick = keybindBasics:AddToggle({ Name = "Auto lockpick safes", Checkbox = true })
+lockpick:AddKeyPicker({ Name = "Auto lockpick safes", Default = "MB2", Mode = "Hold", Callback = function(active) report("lockpick " .. tostring(active)) end })
+
+local increase = keybindBasics:AddButton({ Text = "Increase Number" })
+increase:AddKeyPicker({
+	Name = "Increase Number",
+	Default = "X",
+	Mode = "Press",
+	Modes = { "Press", "Toggle", "Hold", "Always" }, -- the modes the right-click menu allows
+	SyncState = true, -- on a button: pressing the key clicks it
+	WaitForCallback = true, -- ignore presses while the callback is still running
+	Callback = function() report("number increased") end,
+})
+keybindBasics:AddLabel({ Text = "Labels can carry a keybind too", Size = 14 }):AddKeyPicker({ Name = "Label key", Default = "LeftShift", NoUI = true })
+keybindBasics:AddKeyPicker({ Name = "A keybind on its own row", Default = "None", Blacklist = { "W", "A", "S", "D", "MB1" } })
+
+keybindApi:AddButton({ Text = "Lucent:ToggleKeybindMenu()", Func = function() Lucent:ToggleKeybindMenu() end })
+keybindApi:AddButton({ Text = "Keybind Menu: ToggleCollapsed", Func = function() if Lucent.KeybindMenu then Lucent.KeybindMenu:ToggleCollapsed() end end })
+keybindApi:AddButton({ Text = "SetValue(\"G\", \"Hold\")", Func = function() autoFarmKey:SetValue("G", "Hold") end })
+keybindApi:AddButton({ Text = "SetValue(\"F\", \"Toggle\")", Func = function() autoFarmKey:SetValue("F", "Toggle") end })
+keybindApi:AddButton({ Text = "SetName", Func = function() autoFarmKey:SetName(autoFarmKey.Name == "Auto Farm Key" and "Renamed key" or "Auto Farm Key") end })
+keybindApi:AddButton({ Text = "SetNoUI (hide from the Keybind Menu)", Func = function() autoFarmKey:SetNoUI(not autoFarmKey.NoUI) end })
+keybindApi:AddButton({ Text = "SetDisabled", Func = function() autoFarmKey:SetDisabled(not autoFarmKey.Disabled) end })
+
+-- Dependency boxes: tab:AddDependencyBox({ Dependencies = { { element, condition }, ... }, Require = "All" | "Any" }) ----------------
+local deps = window:CreateTab({ Name = "Dependencies" })
+local depBasics = deps:AddSubTab({ Name = "Basics" })
+local depAuto = depBasics:AddToggle({ Name = "Auto farm" })
+local depMode = depBasics:AddDropdown({ Name = "Mode", Values = { "Easy", "Hard", "Insane" }, Default = "Easy" })
+local depPower = depBasics:AddSlider({ Name = "Power", Min = 0, Max = 100, Default = 10 })
+local depCode = depBasics:AddInput({ Name = "Secret code", Placeholder = "type: open" })
+local depKey = depBasics:AddKeyPicker({ Name = "Mode key", Default = "F", Mode = "Toggle" })
+
+local depBox = depBasics:AddDependencyBox({ Dependencies = { { depAuto, true }, { depMode, { "Hard", "Insane" } } } })
+depBox:AddDivider("Auto farm is on and the mode is Hard / Insane")
+depBox:AddToggle({ Name = "Farm bosses" })
+local depNested = depBox:AddDependencyBox({ Dependencies = { { depPower, { Min = 50 } } } }) -- boxes nest
+depNested:AddButton({ Text = "Power is 50 or more", Func = function() report("power button") end })
+
+depBasics:AddLabel({ Text = "The code is \"open\" (ignoring case)", DependsOn = { depCode, "open", Match = "IgnoreCase" } })
+depBasics:AddToggle({ Name = "The key is in Hold mode", DependsOn = { depKey, { Mode = "Hold" } } })
+depBasics:AddButton({ Text = "Auto farm is off", DependsOn = { depAuto, false } })
+
+-- Labels: Tab:AddLabel({}) ------------------------------------------
 local intro = labels:AddLabel({
 	Text = '[<font color="rgb(73, 230, 133)">Lucent</font>] every text component supports <b>Rich Text</b> by default!',
 })
@@ -573,10 +719,7 @@ row(labels, "Add a label, then destroy it 2s later", function()
 	end)
 end)
 
--- Dividers: Tab:AddDivider({ Text, Margin, MarginTop, MarginBottom }) ---------------------------------
--- A divider only separates elements: it has no options and no callbacks, and its one method is Destroy.
--- Arguments: text (default nil = a plain line), margin (default 0, above and below), marginTop and marginBottom
--- (default margin; they take priority over it). SubTab:AddDivider takes the same arguments.
+-- Dividers: Tab:AddDivider({}) ---------------------------------
 local dividerBasics = dividers:AddSubTab({ Name = "Basics" })
 local dividerSpacing = dividers:AddSubTab({ Name = "Spacing" })
 

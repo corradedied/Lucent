@@ -1,5 +1,5 @@
 -- Services: cached, cloneref'd service access (falls back to the raw service).
-local import = ...
+local _import = ...
 
 local function get(name)
 	local service = game:GetService(name)

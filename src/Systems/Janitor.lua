@@ -1,5 +1,5 @@
 -- Janitor: collects connections / instances / callbacks / objects and cleans them up together.
-local import = ...
+local _import = ...
 
 local Janitor = {}
 Janitor.__index = Janitor

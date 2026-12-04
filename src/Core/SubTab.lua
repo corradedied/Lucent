@@ -1,6 +1,7 @@
 -- SubTab: a page inside a tab's panel. Its button is placed in the strip under the panel header;
 -- selecting it shows its page (and hides the others) while the panel height adjusts to fit.
 local import = ...
+local Builder = import("Core/Builder")
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
@@ -8,11 +9,6 @@ local Signal = import("Systems/Signal")
 local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
-local Label = import("Elements/Label")
-local Divider = import("Elements/Divider")
-local Button = import("Elements/Button")
-local Toggle = import("Elements/Toggle")
-local Input = import("Elements/Input")
 
 local PAGE_ORDER = 1000000 -- pages sort after the tab's own (shared) elements
 
@@ -251,31 +247,9 @@ function SubTab:GetContainer()
 	return self.Page
 end
 
--- Adds a Label to the page. config: Text (default nil), Wrap (default true), Size (default 14), Visible (default true).
-function SubTab:AddLabel(text, wrap, size, visible)
-	return Label.new(self.Page, text, wrap, size, visible)
-end
-
--- Adds a Divider to the page. config: Text (default nil), Margin (default 0), MarginTop and MarginBottom (default Margin).
-function SubTab:AddDivider(text, margin, marginTop, marginBottom)
-	return Divider.new(self.Page, text, margin, marginTop, marginBottom)
-end
-
--- Adds a Button. config: Text, Func, Icon, Safety, Tooltip, DisabledTooltip, Dangerous, Disabled, Visible.
-function SubTab:AddButton(config)
-	return Button.new(self.Page, config)
-end
-
--- Adds a Toggle. config: Name, Default, Tooltip, DisabledTooltip, Checkbox, Callback, Dangerous, Disabled, Visible.
-function SubTab:AddToggle(config)
-	return Toggle.new(self.Page, config)
-end
-
--- Adds an Input. config: Name, Default, InputMode, ClearOnFocus, Placeholder, AllowEmpty, MaxLength, Tooltip, DisabledTooltip,
--- Callback, CallbackOnEnter, Disabled, Visible, and for InputMode = "Numeric" also Minimum, Maximum and Stepper.
-function SubTab:AddInput(config)
-	return Input.new(self.Page, config)
-end
+Builder.Mixin(SubTab, function(self)
+	return self.Page
+end)
 
 function SubTab:IsSelected()
 	return self._selected

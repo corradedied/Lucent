@@ -297,7 +297,7 @@ export type LucentIconSpec = {
 	Tint: boolean?,
 }
 
--- Anything an `Icon` / `Logo` option accepts: an asset id, getcustomasset result, HTTPS url, Icons.Register name, or a LucentIconSpec
+-- Anything an Icon / Logo option accepts: an asset id, getcustomasset result, HTTPS url, Icons.Register name, or a LucentIconSpec
 export type LucentIconSource = string | number | LucentIconSpec
 
 export type LucentResolvedIcon = {
@@ -407,29 +407,32 @@ export type LucentTabPanel = {
 -- Elements --------------------------------------------------------------------------------------
 
 export type LucentLabelConfig = {
-	Text: string?, -- default nil (empty)
-	Wrap: boolean?, -- default true
-	Size: number?, -- default 14
-	Visible: boolean?, -- default true
+	DependsOn: LucentDependsOn?,
+	Text: string?,
+	Wrap: boolean?,
+	Size: number?,
+	Visible: boolean?,
 }
 
 export type LucentDividerConfig = {
-	Text: string?, -- default nil (a plain line)
-	Margin: number?, -- space above and below, default 0
-	MarginTop: number?, -- default Margin
-	MarginBottom: number?, -- default Margin
+	DependsOn: LucentDependsOn?,
+	Text: string?,
+	Margin: number?,
+	MarginTop: number?,
+	MarginBottom: number?,
 }
 
 -- A piece of text with RichText on by default (Elements/Label). Changes animate unless animate is disabled.
 export type LucentLabel = {
 	Root: TextLabel,
-	Text: string, -- the current text, markup included ("" when cleared)
+	Text: string,
 	Wrapped: boolean,
 	Size: number,
 	Visible: boolean,
 	SetText: (self: LucentLabel, text: string?, animate: boolean?) -> (),
 	SetSize: (self: LucentLabel, size: number, animate: boolean?) -> (),
 	SetVisible: (self: LucentLabel, visible: boolean, animate: boolean?) -> (),
+	AddKeyPicker: (self: LucentLabel, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
 	Destroy: (self: LucentLabel) -> (),
 }
 
@@ -439,37 +442,166 @@ export type LucentLabelClass = {
 		& ((parent: Instance, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel),
 }
 
+-- A list of selectable values (Elements/Dropdown)..
+export type LucentDropdownDivider = { Title: string? }
+
+export type LucentDropdownConfig = {
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Values: { [any]: any }?,
+	Default: any?,
+	Multi: boolean?,
+	DragSelect: boolean?,
+	AllowNone: boolean?,
+	Searchable: boolean?,
+	MaxVisible: number?,
+	SpecialType: ("Player" | "Team")?,
+	ExcludeLocalPlayer: boolean?,
+	PlayerImages: boolean?,
+	DisabledValues: { any }?,
+	KeepDisabledPosition: boolean?,
+	AutoWidth: boolean?,
+	ValueImages: { [any]: string | number }?,
+	Callback: ((value: any) -> ())?,
+	Tooltip: string?,
+	DisabledTooltip: string?,
+	Disabled: boolean?,
+	Visible: boolean?,
+}
+
+export type LucentDropdownSetValueOptions = {
+	Callback: boolean?,
+}
+
+export type LucentDropdown = {
+	Name: string?,
+	Value: any,
+	Values: { [any]: any },
+	Multi: boolean,
+	DragSelect: boolean,
+	AllowNone: boolean,
+	Searchable: boolean,
+	MaxVisible: number,
+	SpecialType: string?,
+	AutoWidth: boolean,
+	Disabled: boolean,
+	Visible: boolean,
+	Changed: LucentSignal<any>,
+	Root: Frame,
+	Instance: TextButton,
+	SetValue: (self: LucentDropdown, value: any, options: LucentDropdownSetValueOptions?) -> (),
+	SetValues: (self: LucentDropdown, values: { [any]: any }) -> (),
+	AddValues: (self: LucentDropdown, values: { [any]: any }) -> (),
+	SetDisabledValues: (self: LucentDropdown, values: { any }) -> (),
+	AddDisabledValues: (self: LucentDropdown, values: { any }) -> (),
+	SetValueImages: (self: LucentDropdown, images: { [any]: string | number }) -> (),
+	AddValueImages: (self: LucentDropdown, images: { [any]: string | number }) -> (),
+	SetName: (self: LucentDropdown, name: string?) -> (),
+	SetDisabled: (self: LucentDropdown, disabled: boolean) -> (),
+	SetVisible: (self: LucentDropdown, visible: boolean, animate: boolean?) -> (),
+	SetDragSelect: (self: LucentDropdown, enabled: boolean) -> (),
+	GetActiveValues: (self: LucentDropdown) -> { any },
+	OnChanged: (self: LucentDropdown, callback: (value: any) -> ()) -> { Disconnect: (self: any) -> () },
+	Destroy: (self: LucentDropdown) -> (),
+}
+
+export type LucentDropdownClass = {
+	new: (parent: Instance, config: LucentDropdownConfig?) -> LucentDropdown,
+	Divider: (title: string?) -> LucentDropdownDivider,
+}
+
+-- A draggable value with a name, optional prefix/suffix and typed input (Elements/Slider).
+export type LucentSliderConfig = {
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Default: number?,
+	Min: number?,
+	Max: number?,
+	Rounding: number?,
+	Step: number?,
+	Prefix: string?,
+	Suffix: string?,
+	Compact: boolean?,
+	HideMax: boolean?,
+	Callback: ((value: number) -> ())?,
+	Tooltip: string?,
+	DisabledTooltip: string?,
+	AllowInput: boolean?,
+	AllowOutOfRange: boolean?,
+	Disabled: boolean?,
+	Visible: boolean?,
+}
+
+export type LucentSliderSetValueOptions = {
+	Callback: boolean?,
+}
+
+export type LucentSlider = {
+	Name: string,
+	Value: number,
+	Min: number,
+	Max: number,
+	Rounding: number,
+	Step: number?,
+	Prefix: string,
+	Suffix: string,
+	Compact: boolean,
+	HideMax: boolean,
+	AllowInput: boolean,
+	AllowOutOfRange: boolean,
+	Disabled: boolean,
+	Visible: boolean,
+	Changed: LucentSignal<number>,
+	Root: Frame,
+	Instance: TextButton,
+	SetValue: (self: LucentSlider, value: number, options: LucentSliderSetValueOptions?) -> (),
+	SetName: (self: LucentSlider, name: string) -> (),
+	SetMin: (self: LucentSlider, min: number) -> (),
+	SetMax: (self: LucentSlider, max: number) -> (),
+	SetDisabled: (self: LucentSlider, disabled: boolean) -> (),
+	SetVisible: (self: LucentSlider, visible: boolean, animate: boolean?) -> (),
+	SetPrefix: (self: LucentSlider, text: string?) -> (),
+	SetSuffix: (self: LucentSlider, text: string?) -> (),
+	OnChanged: (self: LucentSlider, callback: (value: number) -> ()) -> { Disconnect: (self: any) -> () },
+	Destroy: (self: LucentSlider) -> (),
+}
+
+export type LucentSliderClass = {
+	new: (parent: Instance, config: LucentSliderConfig?) -> LucentSlider,
+}
+
 -- A text box with a name above it, optionally a numeric stepper (Elements/Input). Created with Tab:AddInput / SubTab:AddInput.
 export type LucentInputMode = "Alphabetic" | "Alphanumeric" | "Numeric"
 
 export type LucentInputConfig = {
-	Name: string?, -- default "Input"
-	Default: (string | number)?, -- starting text, fires no callbacks | default ""
-	InputMode: LucentInputMode?, -- default "Alphanumeric"
-	ClearOnFocus: boolean?, -- default true
-	Placeholder: string?, -- default ""
-	AllowEmpty: (boolean | string)?, -- true: may stay empty | string: the value used while empty | false: empty goes back | default "---"
-	MaxLength: number?, -- default nil
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Default: (string | number)?,
+	InputMode: LucentInputMode?,
+	ClearOnFocus: boolean?,
+	Placeholder: string?,
+	AllowEmpty: (boolean | string)?,
+	MaxLength: number?,
 	Tooltip: string?,
 	DisabledTooltip: string?,
 	Callback: ((value: any) -> ())?,
-	CallbackOnEnter: boolean?, -- only call the callbacks when Enter is pressed | default false
+	CallbackOnEnter: boolean?,
 	Disabled: boolean?,
 	Visible: boolean?,
 	-- InputMode = "Numeric" only:
 	Minimum: number?,
 	Maximum: number?,
-	Stepper: { Step: number?, Rounding: number? }?, -- Step default 1, Rounding default: the decimals of Step
+	Stepper: { Step: number?, Rounding: number? }?,
 }
 
 export type LucentInputSetTextOptions = {
-	Callback: boolean?, -- fire the callbacks when the value changes | default true
+	Callback: boolean?,
 }
 
 export type LucentInput = {
 	Name: string,
 	Mode: LucentInputMode,
-	Value: any, -- the text (a number for Numeric)
+	Value: any,
 	Minimum: number?,
 	Maximum: number?,
 	Step: number?,
@@ -493,24 +625,25 @@ export type LucentInputClass = {
 
 -- A switch or checkbox row (Elements/Toggle). Created with Tab:AddToggle / SubTab:AddToggle.
 export type LucentToggleConfig = {
-	Name: string?, -- RichText is enabled | default "Toggle"
-	Default: boolean?, -- starting state, fires no callbacks | default false
-	Tooltip: string?, -- default nil
-	DisabledTooltip: string?, -- default nil
-	Checkbox: boolean?, -- a checkbox instead of a switch | default false
-	Callback: ((state: boolean) -> ())?, -- default function() end (prefer OnChanged)
-	Dangerous: boolean?, -- red name and red "on" color | default false
-	Disabled: boolean?, -- default false
-	Visible: boolean?, -- default true
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Default: boolean?,
+	Tooltip: string?,
+	DisabledTooltip: string?,
+	Checkbox: boolean?,
+	Callback: ((state: boolean) -> ())?,
+	Dangerous: boolean?,
+	Disabled: boolean?,
+	Visible: boolean?,
 }
 
 export type LucentToggleSetStateOptions = {
-	Callback: boolean?, -- fire the toggle's callbacks | default true
+	Callback: boolean?,
 }
 
 export type LucentToggle = {
 	Name: string,
-	Value: boolean, -- the current state
+	Value: boolean,
 	Checkbox: boolean,
 	Dangerous: boolean,
 	Disabled: boolean,
@@ -519,13 +652,14 @@ export type LucentToggle = {
 	DisabledTooltip: string?,
 	Changed: LucentSignal<boolean>,
 	Root: Frame,
-	Instance: TextButton, -- the clickable surface
+	Instance: TextButton,
 	SetState: ((self: LucentToggle, state: boolean, options: LucentToggleSetStateOptions?) -> ())
-		& ((self: LucentToggle, state: boolean, silent: boolean?) -> ()), -- fires the callbacks when it changes, unless Callback = false
+		& ((self: LucentToggle, state: boolean, silent: boolean?) -> ()),
 	SetName: (self: LucentToggle, name: string) -> (),
 	SetDisabled: (self: LucentToggle, disabled: boolean) -> (),
 	SetVisible: (self: LucentToggle, visible: boolean, animate: boolean?) -> (),
 	OnChanged: (self: LucentToggle, callback: (state: boolean) -> ()) -> { Disconnect: (self: any) -> () },
+	AddKeyPicker: (self: LucentToggle, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
 	Destroy: (self: LucentToggle) -> (),
 }
 
@@ -533,21 +667,91 @@ export type LucentToggleClass = {
 	new: (parent: Instance, config: LucentToggleConfig?) -> LucentToggle,
 }
 
+-- A key badge chained onto a Toggle, Button or Label (Elements/KeyPicker).
+-- button:AddKeyPicker(config), label:AddKeyPicker(config), or on a row of its own with Tab:AddKeyPicker.
+export type LucentKeyPickerMode = "Toggle" | "Hold" | "Always" | "Press"
+
+export type LucentKeyPickerConfig = {
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Default: (string | EnumItem)?,
+	Mode: LucentKeyPickerMode?,
+	SyncState: boolean?,
+	WaitForCallback: boolean?,
+	Modes: { LucentKeyPickerMode }?,
+	Disabled: boolean?,
+	NoUI: boolean?,
+	Blacklist: { string | EnumItem }?,
+	Callback: ((state: boolean) -> ())?,
+	ChangedCallback: ((key: string, mode: LucentKeyPickerMode) -> ())?,
+	Clicked: (() -> ())?,
+	Text: string?,
+}
+
+export type LucentKeyPicker = {
+	Name: string,
+	Value: string,
+	Mode: LucentKeyPickerMode,
+	Modes: { LucentKeyPickerMode },
+	SyncState: boolean,
+	WaitForCallback: boolean,
+	Disabled: boolean,
+	NoUI: boolean,
+	Changed: LucentSignal<string, LucentKeyPickerMode, boolean>,
+	Instance: TextButton,
+	Label: LucentLabel?,
+	SetValue: ((self: LucentKeyPicker, key: (string | EnumItem)?, mode: LucentKeyPickerMode?) -> ())
+		& ((self: LucentKeyPicker, value: { string | LucentKeyPickerMode }) -> ())
+		& ((self: LucentKeyPicker, value: { Key: (string | EnumItem)?, Mode: LucentKeyPickerMode? }) -> ()),
+	GetState: (self: LucentKeyPicker) -> boolean,
+	GetKeyText: (self: LucentKeyPicker) -> string,
+	SetName: (self: LucentKeyPicker, name: string) -> (),
+	SetNoUI: (self: LucentKeyPicker, noUI: boolean) -> (),
+	SetDisabled: (self: LucentKeyPicker, disabled: boolean) -> (),
+	OnClick: (self: LucentKeyPicker, callback: (() -> ())?) -> (),
+	OnChanged: (self: LucentKeyPicker, callback: ((key: string, mode: LucentKeyPickerMode) -> ())?) -> (),
+	SetCallback: (self: LucentKeyPicker, callback: ((state: boolean) -> ())?) -> (),
+	Destroy: (self: LucentKeyPicker) -> (),
+}
+
+export type LucentKeyPickerClass = {
+	new: (host: LucentToggle | LucentButton | LucentLabel, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+}
+
+-- The floating list of every KeyPicker (Systems/KeybindMenu). Lucent.KeybindMenu; its Instance is Lucent.KeybindFrame.
+export type LucentKeybindMenu = {
+	Frame: CanvasGroup,
+	Root: CanvasGroup,
+	VisibleChanged: LucentSignal<boolean>,
+	CollapsedChanged: LucentSignal<boolean>,
+	IsVisible: (self: LucentKeybindMenu) -> boolean,
+	SetVisible: (self: LucentKeybindMenu, visible: boolean) -> (),
+	ToggleVisible: (self: LucentKeybindMenu) -> (),
+	IsCollapsed: (self: LucentKeybindMenu) -> boolean,
+	SetCollapsed: (self: LucentKeybindMenu, collapsed: boolean, animate: boolean?) -> (),
+	ToggleCollapsed: (self: LucentKeybindMenu, animate: boolean?) -> (),
+	SetPosition: (self: LucentKeybindMenu, position: Vector2) -> (),
+	GetPosition: (self: LucentKeybindMenu) -> Vector2,
+	Refresh: (self: LucentKeybindMenu) -> (),
+	Destroy: (self: LucentKeybindMenu) -> (),
+}
+
 -- A glass button (Elements/Button). Created with Tab:AddButton / SubTab:AddButton, or chained with Button:AddButton.
 export type LucentButtonConfig = {
-	Text: string?, -- RichText is enabled | default nil
-	Func: (() -> ())?, -- called on click | default nil
-	Icon: any?, -- shown on the left of the text, any icon source | default nil
-	Safety: boolean?, -- the first click sets the button, a second click within 2 seconds fires it | default false
-	Tooltip: string?, -- shown while hovering | default nil
-	DisabledTooltip: string?, -- shown while hovering a disabled button | default nil
-	Dangerous: boolean?, -- red text for risky actions | default false
-	Disabled: boolean?, -- default false
-	Visible: boolean?, -- default true
+	DependsOn: LucentDependsOn?,
+	Text: string?,
+	Func: (() -> ())?,
+	Icon: any?,
+	Safety: boolean?,
+	Tooltip: string?,
+	DisabledTooltip: string?,
+	Dangerous: boolean?,
+	Disabled: boolean?,
+	Visible: boolean?,
 }
 
 export type LucentButton = {
-	Type: "Button" | "SubButton", -- decided by the space in the row, not an option
+	Type: "Button" | "SubButton",
 	Text: string,
 	Func: (() -> ())?,
 	Icon: any?,
@@ -557,13 +761,14 @@ export type LucentButton = {
 	Dangerous: boolean,
 	Disabled: boolean,
 	Visible: boolean,
-	Instance: TextButton, -- the clickable surface
-	Cell: Frame, -- the slot in the row
-	SetIcon: (self: LucentButton, icon: any?, tint: boolean?) -> (), -- nil clears the icon
+	Instance: TextButton,
+	Cell: Frame,
+	SetIcon: (self: LucentButton, icon: any?, tint: boolean?) -> (),
 	SetDisabled: (self: LucentButton, disabled: boolean) -> (),
+	AddKeyPicker: (self: LucentButton, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
 	SetVisible: (self: LucentButton, visible: boolean, animate: boolean?) -> (),
 	AddButton: (self: LucentButton, config: LucentButtonConfig) -> LucentButton,
-	AddInput: (self: LucentButton, config: LucentInputConfig) -> LucentInput, -- an Input next to this button (it becomes a SubButton) -- a SubButton next to this one (a new row when full)
+	AddInput: (self: LucentButton, config: LucentInputConfig) -> LucentInput,
 	Destroy: (self: LucentButton) -> (),
 }
 
@@ -574,16 +779,65 @@ export type LucentButtonClass = {
 -- A visual separator, optionally with text in the middle (Elements/Divider). It has no options and no callbacks.
 export type LucentDivider = {
 	Root: Frame,
-	Text: string?, -- the text in the middle; nil for a plain line
-	MarginTop: number, -- space above, in pixels (marginTop, or margin when marginTop was not given)
-	MarginBottom: number, -- space below, in pixels (marginBottom, or margin when marginBottom was not given)
+	Text: string?,
+	MarginTop: number,
+	MarginBottom: number,
 	Destroy: (self: LucentDivider) -> (),
 }
 
 export type LucentDividerClass = {
-	-- text: default nil (plain line) | margin: default 0 (above and below) | marginTop / marginBottom: default margin
 	new: ((parent: Instance, config: LucentDividerConfig?) -> LucentDivider)
 		& ((parent: Instance, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+}
+
+-- Dependency boxes -----------------------------------------------------------------------------
+
+export type LucentDependencyCondition = any
+
+-- { element, condition } or { Element = element, Condition = condition }, plus the optional Match and Invert.
+export type LucentDependency = {
+	[number]: any,
+	Element: any?,
+	Condition: LucentDependencyCondition?,
+	Match: ("Any" | "All" | "Exact" | "IgnoreCase" | "Contains" | "Pattern")?,
+	Invert: boolean?,
+}
+
+-- One dependency, or a list of them (with an optional Require = "All" | "Any").
+export type LucentDependsOn = LucentDependency | { LucentDependency } | { [number]: LucentDependency, Require: ("All" | "Any")? }
+
+export type LucentDependencyBoxConfig = {
+	Dependencies: LucentDependsOn?,
+	Require: ("All" | "Any")?,
+}
+
+export type LucentDependencyBox = {
+	Root: Frame,
+	Content: Frame,
+	Require: "All" | "Any",
+	Revealed: boolean,
+	Visible: boolean,
+	RevealedChanged: LucentSignal<boolean>,
+	GetContainer: (self: LucentDependencyBox) -> Frame,
+	SetupDependencies: (self: LucentDependencyBox, dependencies: LucentDependsOn?, require: ("All" | "Any")?) -> (),
+	AddDependency: (self: LucentDependencyBox, element: any, condition: LucentDependencyCondition?, options: { Match: string?, Invert: boolean? }?) -> (),
+	ClearDependencies: (self: LucentDependencyBox) -> (),
+	SetRequire: (self: LucentDependencyBox, require: "All" | "Any") -> (),
+	Refresh: (self: LucentDependencyBox) -> (),
+	IsRevealed: (self: LucentDependencyBox) -> boolean,
+	OnRevealed: (self: LucentDependencyBox, callback: (revealed: boolean) -> ()) -> LucentConnection,
+	AddLabel: ((self: LucentDependencyBox, config: LucentLabelConfig?) -> LucentLabel)
+		& ((self: LucentDependencyBox, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel),
+	AddDivider: ((self: LucentDependencyBox, config: LucentDividerConfig?) -> LucentDivider)
+		& ((self: LucentDependencyBox, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+	AddButton: (self: LucentDependencyBox, config: LucentButtonConfig) -> LucentButton,
+	AddToggle: (self: LucentDependencyBox, config: LucentToggleConfig) -> LucentToggle,
+	AddInput: (self: LucentDependencyBox, config: LucentInputConfig) -> LucentInput,
+	AddSlider: (self: LucentDependencyBox, config: LucentSliderConfig) -> LucentSlider,
+	AddDropdown: (self: LucentDependencyBox, config: LucentDropdownConfig) -> LucentDropdown,
+	AddKeyPicker: (self: LucentDependencyBox, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddDependencyBox: (self: LucentDependencyBox, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
+	Destroy: (self: LucentDependencyBox) -> (),
 }
 
 -- Sub-tabs --------------------------------------------------------------------------------------
@@ -613,6 +867,10 @@ export type LucentSubTab = {
 	AddButton: (self: LucentSubTab, config: LucentButtonConfig) -> LucentButton,
 	AddToggle: (self: LucentSubTab, config: LucentToggleConfig) -> LucentToggle,
 	AddInput: (self: LucentSubTab, config: LucentInputConfig) -> LucentInput,
+	AddSlider: (self: LucentSubTab, config: LucentSliderConfig) -> LucentSlider,
+	AddDropdown: (self: LucentSubTab, config: LucentDropdownConfig) -> LucentDropdown,
+	AddKeyPicker: (self: LucentSubTab, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddDependencyBox: (self: LucentSubTab, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 	IsSelected: (self: LucentSubTab) -> boolean,
 	Select: (self: LucentSubTab) -> (),
 	SetName: (self: LucentSubTab, name: string) -> (),
@@ -649,6 +907,10 @@ export type LucentTab = {
 	AddButton: (self: LucentTab, config: LucentButtonConfig) -> LucentButton,
 	AddToggle: (self: LucentTab, config: LucentToggleConfig) -> LucentToggle,
 	AddInput: (self: LucentTab, config: LucentInputConfig) -> LucentInput,
+	AddSlider: (self: LucentTab, config: LucentSliderConfig) -> LucentSlider,
+	AddDropdown: (self: LucentTab, config: LucentDropdownConfig) -> LucentDropdown,
+	AddKeyPicker: (self: LucentTab, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddDependencyBox: (self: LucentTab, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 	IsOpen: (self: LucentTab) -> boolean,
 	Open: (self: LucentTab) -> (),
 	Close: (self: LucentTab) -> (),
@@ -666,7 +928,7 @@ export type LucentTab = {
 	Destroy: (self: LucentTab) -> (),
 }
 
--- Window (the core navigation window) ------------------------------------------------------------
+-- Window ------------------------------------------------------------
 
 export type LucentToggleKey = Enum.KeyCode | string | false
 
@@ -686,6 +948,7 @@ export type LucentNavigationOptions = {
 	Blur: boolean?,
 	BlurSize: number?,
 	Theme: LucentThemeOverrides?,
+	KeybindMenu: boolean?,
 }
 
 export type LucentWindow = {
@@ -764,11 +1027,19 @@ export type Lucent = {
 	Glass: LucentGlass,
 	Assets: LucentAssets,
 	Label: LucentLabelClass,
+	Dropdown: LucentDropdownClass,
+	DropdownDivider: (self: any, title: string?) -> LucentDropdownDivider,
+	KeyPicker: LucentKeyPickerClass,
+	DependencyBox: { new: (parent: Instance, config: LucentDependencyBoxConfig?) -> LucentDependencyBox },
+	KeybindMenu: LucentKeybindMenu?,
+	KeybindFrame: CanvasGroup?,
+	ToggleKeybindMenu: (self: any, visible: boolean?) -> boolean,
+	Slider: LucentSliderClass,
 	Input: LucentInputClass,
 	Toggle: LucentToggleClass,
 	Button: LucentButtonClass,
 	Divider: LucentDividerClass,
-	Navigation: LucentWindow?, -- the current core window; nil before CreateNavigation / after it was destroyed
+	Navigation: LucentWindow?,
 	CreateNavigation: (self: Lucent, options: LucentNavigationOptions?) -> LucentWindow,
 	GetNavigation: (self: Lucent) -> LucentWindow?,
 	Destroy: (self: Lucent) -> (),

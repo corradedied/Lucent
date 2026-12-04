@@ -9,6 +9,32 @@
 
 ```
 
+## 0.6.0
+
+```diff
++ Sliders: tab:AddSlider({}) adds a row with a name, the current value and a line you drag.
++ Step moves the slider in fixed jumps (2s, 5s, 10s...). When Max cannot be reached in whole steps from Min (e.g. Step 10 with a
++   slider Max of 99), Lucent prints a warning and removes the Step.
++ Dependency boxes: tab:AddDependencyBox({}) creates an invisible container (tabs, sub-tabs, and boxes can all make one, so they nest) that
++   shows the elements inside it only while its dependencies/requirements are met.
++ DependsOn = { element, condition } (or a list of them) in any element's config wraps just that element in its box.
++ Box methods: SetupDependencies, AddDependency, ClearDependencies, SetRequire, Refresh, IsRevealed, OnRevealed. Lucent.DependencyBox.new(parent, config).
++ KeyPicker.Changed(key, mode, state) fires whenever the key, the mode or the state changes.
++ KeyPicker badges wipe when their text changes: the old key is wiped away from the right and the new one is written in from the left.
++ KeyPicker: toggle:AddKeyPicker({}) chains a key badge onto a toggle. Buttons and labels have AddKeyPicker too, and tabs add a label row of its own.
++   Click the badge and press a key to bind it or press Escape to cancel. Right click it for a menu with the modes and Remove, which unbinds the key.
++ Modes: Toggle (flips on every press), Hold (active while the key is down), Always (always active) and Press (fires the callback once
++   per press). Modes lists the ones the menu allows.
++ Keybind Menu: a floating list of every KeyPicker with its state. It is made together with the window, hidden by default, and shown with
++   Lucent:ToggleKeybindMenu() (or CreateNavigation({ KeybindMenu = true })). SetVisible, ToggleVisible, SetCollapsed and ToggleCollapsed control it.
++   KeyPickers with NoUI = true never appear in the KeybindMenu.
++ Dropdowns: tab:AddDropdown({}) adds a row with a field that opens a floating list. Values is an array or a dictionary. Default takes an array index.
++ Disabled values cannot be picked and move to the end of their section, unless KeepDisabledPosition is true.
++ Lists can be split with dividers: Lucent:DropdownDivider() is a line, Lucent:DropdownDivider("Rare items") a line with a title.
+! Elements are now interacted with through their actual control instead of their whole row: a Toggle flips from its switch or checkbox, a Slider
+!   drags from its line and dot, and a Dropdown opens from its field.
+```
+
 ## 0.5.0
 
 ```diff

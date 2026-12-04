@@ -25,6 +25,8 @@ local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
 local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
+local Overlay = import("Systems/Overlay")
+local KeyPicker = import("Elements/KeyPicker")
 local Icons = import("Assets/Icons")
 
 local UserInputService = Services.UserInputService
@@ -172,7 +174,7 @@ end
 
 function Button:_fit()
 	local content, label = self._content, self._label
-	local room = content.AbsoluteSize.X - SIDE_PADDING * 2
+	local room = content.AbsoluteSize.X - SIDE_PADDING * 2 - (self._keyWidth or 0)
 	if self._icon then
 		room -= ICON_SIZE + 6
 	end
@@ -334,7 +336,7 @@ function Button.new(parent, config, row)
 		self._glass:SetPressed(false)
 	end))
 	janitor:Add(button.MouseButton1Down:Connect(function()
-		if self.Disabled then
+		if self.Disabled or Overlay.IsOpen() then
 			return
 		end
 		self._glass:SetPressed(true)
@@ -346,6 +348,9 @@ function Button.new(parent, config, row)
 		self._glass:SetPressed(false)
 	end))
 	janitor:Add(button.MouseButton1Click:Connect(function()
+		if Overlay.IsOpen() then
+			return
+		end
 		if self._pressHandled then
 			self._pressHandled = false
 			return
@@ -558,6 +563,34 @@ function Button:SetVisible(visible, animate)
 		end
 	end
 	self._row:Layout(not instant)
+end
+
+-- KeyPickers are on the right edge. Reserve keeps the text clear of anything else.
+function Button:_keyHost()
+	return {
+		Parent = self.Instance,
+		Right = SIDE_PADDING,
+		Dim = self._content,
+		Reserve = function(width)
+			if self._destroyed then
+				return
+			end
+			self._keyWidth = width
+			local padding = self._content:FindFirstChildOfClass("UIPadding")
+			if not padding then
+				padding = Instance.new("UIPadding")
+				padding.Parent = self._content
+			end
+			padding.PaddingRight = UDim.new(0, width)
+			self:_fit()
+		end,
+	}
+end
+
+-- Chains a KeyPicker onto this button. With SyncState = true, pressing the key clicks the button.
+function Button:AddKeyPicker(config)
+	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Button")
+	return KeyPicker.new(self, config)
 end
 
 -- Adds a SubButton next to this button and returns it. When the row is full, the new button starts a new row instead.

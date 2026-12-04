@@ -33,7 +33,7 @@
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
 
-local VERSION = "0.5.0"
+local VERSION = "0.6.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
@@ -163,12 +163,17 @@ local Divider = import("Elements/Divider")
 local Button = import("Elements/Button")
 local Toggle = import("Elements/Toggle")
 local Input = import("Elements/Input")
+local Slider = import("Elements/Slider")
+local Dropdown = import("Elements/Dropdown")
+local KeyPicker = import("Elements/KeyPicker")
+local DependencyBox = import("Elements/DependencyBox")
+local KeybindMenu = import("Systems/KeybindMenu")
 
 -- Every option CreateNavigation understands; anything else is reported as a likely typo.
 local NAVIGATION_OPTIONS = {
 	Title = true, Subtitle = true, Logo = true, LogoSize = true, Position = true, Width = true,
 	Compact = true, Draggable = true, UnlockCursor = true, DragSmoothing = true, ToggleKey = true,
-	Visible = true, Blur = true, BlurSize = true, Theme = true,
+	Visible = true, Blur = true, BlurSize = true, Theme = true, KeybindMenu = true,
 }
 
 local Lucent = {
@@ -179,6 +184,13 @@ local Lucent = {
 	Glass = Glass,
 	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
 	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible); tabs also have :AddLabel
+	Dropdown = Dropdown, -- Lucent.Dropdown.new(parent, config); tabs and sub-tabs also have :AddDropdown(config); Dropdown.Divider(title)
+	KeyPicker = KeyPicker, -- KeyPicker.new(host, config); toggles, buttons and labels have :AddKeyPicker(config), tabs and sub-tabs too (own row)
+	DependencyBox = DependencyBox, -- DependencyBox.new(parent, config); tabs, sub-tabs and boxes have :AddDependencyBox(config), and every element config takes DependsOn
+	KeybindMenu = nil, -- the floating list of every KeyPicker, made by CreateNavigation (hidden until you toggle it)
+	_keybindMenuVisible = false, -- whether the Keybind Menu should show (set by ToggleKeybindMenu)
+	KeybindFrame = nil, -- the Instance of that menu
+	Slider = Slider, -- Lucent.Slider.new(parent, config); tabs and sub-tabs also have :AddSlider(config)
 	Input = Input, -- Lucent.Input.new(parent, config); tabs and sub-tabs also have :AddInput(config)
 	Toggle = Toggle, -- Lucent.Toggle.new(parent, config); tabs and sub-tabs also have :AddToggle(config)
 	Button = Button, -- Lucent.Button.new(parent, config); tabs and sub-tabs also have :AddButton(config)
@@ -187,6 +199,32 @@ local Lucent = {
 }
 
 -- Builds the core window from `options` and returns it. See the list at the top of this file.
+-- A divider entry for array Values: Lucent:DropdownDivider() is a line, Lucent:DropdownDivider("Title") a line with a title.
+function Lucent.DropdownDivider(first, second)
+	local title = first
+	if first == Lucent then
+		title = second
+	end
+	return Dropdown.Divider(title)
+end
+
+-- Shows or hides the Keybind Menu. Lucent:ToggleKeybindMenu() flips it, Lucent:ToggleKeybindMenu(true / false) sets it.
+-- Works before CreateNavigation too: the choice is applied when the window is built. Returns whether it is visible.
+function Lucent.ToggleKeybindMenu(first, second)
+	local visible = first
+	if first == Lucent then
+		visible = second
+	end
+	if visible == nil then
+		visible = not Lucent._keybindMenuVisible
+	end
+	Lucent._keybindMenuVisible = visible == true
+	if Lucent.KeybindMenu then
+		Lucent.KeybindMenu:SetVisible(Lucent._keybindMenuVisible)
+	end
+	return Lucent._keybindMenuVisible
+end
+
 function Lucent:CreateNavigation(options)
 	assert(
 		options == nil or type(options) == "table",
@@ -219,6 +257,24 @@ function Lucent:CreateNavigation(options)
 		error(navigation, 0)
 	end
 	self.Navigation = navigation
+
+	-- The Keybind Menu lives next to the window and stays until the window is destroyed.
+	if self.KeybindMenu then
+		self.KeybindMenu:Destroy()
+	end
+	if options.KeybindMenu ~= nil then
+		self._keybindMenuVisible = options.KeybindMenu == true
+	end
+	local keybindMenu = KeybindMenu.new(gui, navigation, { Visible = self._keybindMenuVisible })
+	self.KeybindMenu = keybindMenu
+	self.KeybindFrame = keybindMenu.Frame
+	navigation.Destroyed:Once(function()
+		keybindMenu:Destroy()
+		if self.KeybindMenu == keybindMenu then
+			self.KeybindMenu = nil
+			self.KeybindFrame = nil
+		end
+	end)
 	navigation.Destroyed:Once(function()
 		if self.Navigation == navigation then
 			self.Navigation = nil
