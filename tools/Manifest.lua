@@ -12,7 +12,7 @@
 	  - every image under assets/ that a module refers to by name - the banner and background art next to them in assets/
 	  	is not part of the library and is never downloaded
 	  - "boot": true on the files the loading panel itself is made of (Systems/LoadingUI and everything it imports,
-	    plus the images those use). They are downloaded first so the panel can appear as early as possible.
+	    plus the images those use). They're downloaded first so the panel can appear as early as possible.
 
 	"size" is the size in bytes. The installer only uses it to calculate the progress bar.
 	The "version" comes from VERSION in src/init.lua.
@@ -105,7 +105,7 @@ for _, image in ipairs(images) do
 	if isfile(root .. "/" .. path) then
 		add(bootImages[image] and bootFiles or otherFiles, path, #readfile(root .. "/" .. path), bootImages[image] == true)
 	else
-		warn(("tools/Manifest: %s is used by a module but %s/%s does not exist"):format(image, root, path))
+		warn(("tools/Manifest: %s is used by a module but %s/%s doesn't exist"):format(image, root, path))
 	end
 end
 

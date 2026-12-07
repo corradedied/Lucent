@@ -13,7 +13,7 @@
 --
 -- Config:
 --	Name             the title (RichText is enabled; hidden when Compact is true)     default "Slider"
---	Default          the starting value (does not fire callbacks)                     default 0
+--	Default          the starting value (doesn't fire callbacks)                     default 0
 --	Min, Max         the lowest and highest selectable value                          default 0 and 100
 --	Rounding         decimal places the value keeps                                   default 0
 --	Step             how far each drag moves the value, e.g. 2, 5, 10. When (Max - Min) is not a multiple of Step the
@@ -91,7 +91,7 @@ function Slider:_checkStep()
 	end
 end
 
--- Rounds a value to Step and Rounding (it is not clamped).
+-- Rounds a value to Step and Rounding (it's not clamped).
 function Slider:_snap(value)
 	if self.Step then
 		value = self.Min + math.floor((value - self.Min) / self.Step + 0.5) * self.Step
@@ -143,7 +143,7 @@ function Slider:_render(animate)
 	self:_fit()
 end
 
--- Keeps the name from running under the value text.
+-- Prevents the name from going under the value text.
 function Slider:_fit()
 	if self.Compact then
 		return
@@ -274,7 +274,11 @@ function Slider.new(parent, config)
 	assert(typeof(parent) == "Instance", "Lucent: Slider.new expects the Instance to parent the slider to")
 
 	local self = setmetatable({}, Slider)
-	self.Name = config.Name == nil and "Slider" or tostring(config.Name)
+	local name = config.Name
+	if name == nil then
+		name = config.Text
+	end
+	self.Name = name == nil and "Slider" or tostring(name)
 	self.Min = toNumber(config.Min, 0)
 	self.Max = toNumber(config.Max, 100)
 	if self.Max < self.Min then

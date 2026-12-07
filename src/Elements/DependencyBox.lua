@@ -15,7 +15,7 @@
 -- A dependency is { element, condition }, or { Element = element, Condition = condition }, plus these fields:
 --	Match          how the condition is compared (Dropdown: "Any" / "All" / "Exact", Input: "Exact" / "IgnoreCase" / "Contains" /
 --	               "Pattern")
---	Invert         true: the dependency holds when the condition does NOT
+--	Invert         true: the dependency holds when the condition doesn't
 -- The condition may always be a function(value, element) that returns a boolean. Otherwise it depends on the element:
 --	Toggle         true / false (default true): the toggle is on / off
 --	Dropdown       a value or a list of values. Single-select: one of them is selected ("Any"). Multi: all of them are selected

@@ -17,7 +17,7 @@
 --	ExcludeLocalPlayer  leave the local player out ("Player")                              default false
 --	PlayerImages        show avatar headshots next to players ("Player")                   default false
 --	DisabledValues      identities that cannot be selected (dictionary: keys or labels)    default {}
---	KeepDisabledPosition  keep disabled values where they are instead of at the end         default false
+--	KeepDisabledPosition  keep disabled values where they're instead of at the end         default false
 --	AutoWidth           the list grows wider than the field so every text fits             default true
 --	ValueImages         { [identity or dictionary label] = image }                         default {}
 --	Callback, Tooltip, DisabledTooltip, Disabled, Visible
@@ -1793,6 +1793,27 @@ function Dropdown:AddValueImages(images)
 		self._imagesRaw[key] = image
 	end
 	self:_rebuild(true)
+end
+
+-- Settings go on the name's line, at the right. Reserve keeps the name from going under the gear.
+function Dropdown:_keyHost()
+	return {
+		Parent = self._content,
+		Right = SIDE,
+		Top = true,
+		TopOffset = 4,
+		Reserve = function(width)
+			if not self._destroyed then
+				self._label.Size = UDim2.new(1, -(SIDE * 2 + width), 0, 16)
+			end
+		end,
+	}
+end
+
+-- Adds a gear that opens a box of more elements (see Elements/Settings).
+function Dropdown:AddSettings(config)
+	assert(not self._destroyed, "Lucent: cannot add Settings to a destroyed Dropdown")
+	return import("Elements/Settings").new(self, config)
 end
 
 function Dropdown:SetName(name)

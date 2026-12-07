@@ -2,9 +2,9 @@
 --
 --   local detach = Tooltip.Attach(guiObject, function() return "Text to show, or nil for none" end)
 --   Tooltip.Refresh(guiObject)   -- re-reads the text (after it changed or went nil) while the tooltip is up
---   detach()                     -- stops watching the object (also happens when it is destroyed)
+--   detach()                     -- stops watching the object (also happens when it's destroyed)
 --
--- Only one tooltip can exist at a time. It hides when the cursor leaves, when the object is pressed, and when it is hidden.
+-- Only one tooltip can exist at a time. It hides when the cursor leaves, when the object is pressed, and when it's hidden.
 local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
@@ -68,7 +68,7 @@ local function ensure(gui)
 	stroke = Instance.new("UIStroke")
 	stroke.Thickness = 1
 	stroke.Color = Theme.Get("Highlight")
-	stroke.Transparency = 1 -- a stroke is not part of the CanvasGroup fade, so it is tweened separately
+	stroke.Transparency = 1 -- a stroke is not part of the CanvasGroup fade, so it's tweened separately
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = frame
 

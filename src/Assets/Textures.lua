@@ -9,8 +9,9 @@ local Textures = {}
 Textures.GlowSlice = Rect.new(56, 56, 72, 72)
 Textures.Core = 32 -- pixels of blur falloff around the solid core, at SliceScale 1
 
--- Sets label.Image to the bundled assets/<name> as soon as its available.
-function Textures.Apply(label, name)
+-- Sets label.Image to the bundled assets/<name> as soon as its available. Returns true when it was set right away.
+-- onFail (optional) runs when the image cannot be used: the executor has no getcustomasset or the download failed.
+function Textures.Apply(label, name, onFail)
 	local content, pending = Bundled.Get(name)
 	if content then
 		label.Image = content
@@ -23,8 +24,12 @@ function Textures.Apply(label, name)
 				pcall(function()
 					label.Image = downloaded
 				end)
+			elseif onFail then
+				onFail()
 			end
 		end)
+	elseif onFail then
+		onFail()
 	end
 	return false
 end

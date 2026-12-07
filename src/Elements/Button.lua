@@ -1,4 +1,4 @@
--- Button: a glass button that runs a callback when it is clicked.
+-- Button: a glass button that runs a callback when it's clicked.
 --
 --	tab:AddButton({ Text = "Click me", Func = function() print("clicked") end })
 --	tab:AddButton({ Text = "Primary" }):AddButton({ Text = "Sub button" })
@@ -226,7 +226,7 @@ function Button.new(parent, config, row)
 	cell.Parent = row.Root
 	self.Cell = cell
 
-	-- Fade: fades the button as one piece. It is a little larger than the cell so the glass rim around the
+	-- Fade: fades the button as one piece. it's a little larger than the cell so the glass rim around the
 	-- button is not cut off.
 	local fade = Instance.new("CanvasGroup")
 	fade.Name = "Fade"
@@ -254,7 +254,7 @@ function Button.new(parent, config, row)
 
 	self._glass = self._janitor:Add(Glass.Apply(button, { Accent = true }))
 
-	-- Ripples live in a CanvasGroup so they are clipped to the rounded corners.
+	-- Ripples live in a CanvasGroup so they're clipped to the rounded corners.
 	local ripples = Instance.new("CanvasGroup")
 	ripples.Name = "Ripples"
 	ripples.Size = UDim2.fromScale(1, 1)
@@ -591,6 +591,12 @@ end
 function Button:AddKeyPicker(config)
 	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Button")
 	return KeyPicker.new(self, config)
+end
+
+-- Adds a gear that opens a box of more elements (see Elements/Settings).
+function Button:AddSettings(config)
+	assert(not self._destroyed, "Lucent: cannot add Settings to a destroyed Button")
+	return import("Elements/Settings").new(self, config)
 end
 
 -- Adds a SubButton next to this button and returns it. When the row is full, the new button starts a new row instead.

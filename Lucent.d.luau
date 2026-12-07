@@ -68,11 +68,15 @@ export type LucentThemeKey =
 	| "BlurSize"
 	| "BackdropColor"
 	| "BackdropTransparency"
+	| "DialogBackdropTransparency"
 	| "ShadowColor"
 	| "ShadowTransparency"
 	| "ShadowSize"
 	| "ShadowOffset"
 	| "GlowTransparency"
+	| "NotifyUrgent"
+	| "NotifyWarning"
+	| "NotifyLow"
 
 -- Every key is optional: used by Theme.Apply and by the Theme option of CreateNavigation.
 export type LucentThemeOverrides = {
@@ -104,11 +108,15 @@ export type LucentThemeOverrides = {
 	BlurSize: number?,
 	BackdropColor: Color3?,
 	BackdropTransparency: number?,
+	DialogBackdropTransparency: number?,
 	ShadowColor: Color3?,
 	ShadowTransparency: number?,
 	ShadowSize: number?,
 	ShadowOffset: number?,
 	GlowTransparency: number?,
+	NotifyUrgent: Color3?,
+	NotifyWarning: Color3?,
+	NotifyLow: Color3?,
 }
 
 export type LucentLayout = {
@@ -160,11 +168,15 @@ export type LucentTheme = {
 		((key: "BlurSize") -> number) &
 		((key: "BackdropColor") -> Color3) &
 		((key: "BackdropTransparency") -> number) &
+		((key: "DialogBackdropTransparency") -> number) &
 		((key: "ShadowColor") -> Color3) &
 		((key: "ShadowTransparency") -> number) &
 		((key: "ShadowSize") -> number) &
 		((key: "ShadowOffset") -> number) &
-		((key: "GlowTransparency") -> number)
+		((key: "GlowTransparency") -> number) &
+		((key: "NotifyUrgent") -> Color3) &
+		((key: "NotifyWarning") -> Color3) &
+		((key: "NotifyLow") -> Color3)
 	),
 	Set: (
 		((key: "Accent", value: Color3) -> ()) &
@@ -195,11 +207,15 @@ export type LucentTheme = {
 		((key: "BlurSize", value: number) -> ()) &
 		((key: "BackdropColor", value: Color3) -> ()) &
 		((key: "BackdropTransparency", value: number) -> ()) &
+		((key: "DialogBackdropTransparency", value: number) -> ()) &
 		((key: "ShadowColor", value: Color3) -> ()) &
 		((key: "ShadowTransparency", value: number) -> ()) &
 		((key: "ShadowSize", value: number) -> ()) &
 		((key: "ShadowOffset", value: number) -> ()) &
-		((key: "GlowTransparency", value: number) -> ())
+		((key: "GlowTransparency", value: number) -> ()) &
+		((key: "NotifyUrgent", value: Color3) -> ()) &
+		((key: "NotifyWarning", value: Color3) -> ()) &
+		((key: "NotifyLow", value: Color3) -> ())
 	),
 	Apply: (overrides: LucentThemeOverrides) -> (),
 	Reset: () -> (),
@@ -433,6 +449,8 @@ export type LucentLabel = {
 	SetSize: (self: LucentLabel, size: number, animate: boolean?) -> (),
 	SetVisible: (self: LucentLabel, visible: boolean, animate: boolean?) -> (),
 	AddKeyPicker: (self: LucentLabel, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentLabel, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddSettings: (self: LucentLabel, config: LucentSettingsConfig?) -> LucentSettings,
 	Destroy: (self: LucentLabel) -> (),
 }
 
@@ -448,6 +466,7 @@ export type LucentDropdownDivider = { Title: string? }
 export type LucentDropdownConfig = {
 	DependsOn: LucentDependsOn?,
 	Name: string?,
+	Text: string?,
 	Values: { [any]: any }?,
 	Default: any?,
 	Multi: boolean?,
@@ -502,6 +521,7 @@ export type LucentDropdown = {
 	SetDragSelect: (self: LucentDropdown, enabled: boolean) -> (),
 	GetActiveValues: (self: LucentDropdown) -> { any },
 	OnChanged: (self: LucentDropdown, callback: (value: any) -> ()) -> { Disconnect: (self: any) -> () },
+	AddSettings: (self: LucentDropdown, config: LucentSettingsConfig?) -> LucentSettings,
 	Destroy: (self: LucentDropdown) -> (),
 }
 
@@ -514,6 +534,7 @@ export type LucentDropdownClass = {
 export type LucentSliderConfig = {
 	DependsOn: LucentDependsOn?,
 	Name: string?,
+	Text: string?,
 	Default: number?,
 	Min: number?,
 	Max: number?,
@@ -576,6 +597,7 @@ export type LucentInputMode = "Alphabetic" | "Alphanumeric" | "Numeric"
 export type LucentInputConfig = {
 	DependsOn: LucentDependsOn?,
 	Name: string?,
+	Text: string?,
 	Default: (string | number)?,
 	InputMode: LucentInputMode?,
 	ClearOnFocus: boolean?,
@@ -616,6 +638,7 @@ export type LucentInput = {
 	SetVisible: (self: LucentInput, visible: boolean, animate: boolean?) -> (),
 	OnChanged: (self: LucentInput, callback: (value: any) -> ()) -> { Disconnect: (self: any) -> () },
 	AddButton: (self: LucentInput, config: LucentButtonConfig) -> LucentButton,
+	AddSettings: (self: LucentInput, config: LucentSettingsConfig?) -> LucentSettings,
 	Destroy: (self: LucentInput) -> (),
 }
 
@@ -627,6 +650,7 @@ export type LucentInputClass = {
 export type LucentToggleConfig = {
 	DependsOn: LucentDependsOn?,
 	Name: string?,
+	Text: string?,
 	Default: boolean?,
 	Tooltip: string?,
 	DisabledTooltip: string?,
@@ -660,6 +684,8 @@ export type LucentToggle = {
 	SetVisible: (self: LucentToggle, visible: boolean, animate: boolean?) -> (),
 	OnChanged: (self: LucentToggle, callback: (state: boolean) -> ()) -> { Disconnect: (self: any) -> () },
 	AddKeyPicker: (self: LucentToggle, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentToggle, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddSettings: (self: LucentToggle, config: LucentSettingsConfig?) -> LucentSettings,
 	Destroy: (self: LucentToggle) -> (),
 }
 
@@ -718,6 +744,60 @@ export type LucentKeyPickerClass = {
 	new: (host: LucentToggle | LucentButton | LucentLabel, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
 }
 
+-- A color swatch chained onto a Toggle or Label (Elements/Colorpicker). Click to open the picking dialog, double click for rainbow.
+export type LucentColorpickerConfig = {
+	DependsOn: LucentDependsOn?,
+	Name: string?,
+	Text: string?,
+	Default: Color3?,
+	Title: string?,
+	Transparency: (number | boolean)?,
+	Resizable: boolean?,
+	Callback: ((color: Color3, transparency: number?) -> ())?,
+}
+
+-- HSV components, each from 0 to 1: { h, s, v }, { H = h, S = s, V = v } or a Vector3.
+export type LucentColorpickerHSV = { number } | { H: number, S: number, V: number } | Vector3
+export type LucentColorpickerSetOptions = { Callback: boolean? }
+
+export type LucentColorpicker = {
+	Name: string,
+	Title: string?,
+	Value: Color3,
+	Transparency: number?,
+	Resizable: boolean,
+	Rainbow: boolean,
+	Changed: LucentSignal<Color3, number?>,
+	Instance: CanvasGroup,
+	Label: LucentLabel?,
+	SetValue: (
+		self: LucentColorpicker,
+		value: Color3 | LucentColorpickerHSV,
+		transparency: (number | LucentColorpickerSetOptions)?,
+		options: LucentColorpickerSetOptions?
+	) -> (),
+	SetValueRGB: (
+		self: LucentColorpicker,
+		color: Color3,
+		transparency: (number | LucentColorpickerSetOptions)?,
+		options: LucentColorpickerSetOptions?
+	) -> (),
+	SetValueHSV: (
+		self: LucentColorpicker,
+		hsv: LucentColorpickerHSV,
+		transparency: (number | LucentColorpickerSetOptions)?,
+		options: LucentColorpickerSetOptions?
+	) -> (),
+	SetRainbow: (self: LucentColorpicker, enabled: boolean) -> (),
+	OnChanged: (self: LucentColorpicker, callback: (color: Color3, transparency: number?) -> ()) -> LucentConnection,
+	Destroy: (self: LucentColorpicker) -> (),
+}
+
+export type LucentColorpickerClass = {
+	new: (host: LucentToggle | LucentLabel, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	ResetOnRainbowOff: boolean,
+}
+
 -- The floating list of every KeyPicker (Systems/KeybindMenu). Lucent.KeybindMenu; its Instance is Lucent.KeybindFrame.
 export type LucentKeybindMenu = {
 	Frame: CanvasGroup,
@@ -766,6 +846,7 @@ export type LucentButton = {
 	SetIcon: (self: LucentButton, icon: any?, tint: boolean?) -> (),
 	SetDisabled: (self: LucentButton, disabled: boolean) -> (),
 	AddKeyPicker: (self: LucentButton, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddSettings: (self: LucentButton, config: LucentSettingsConfig?) -> LucentSettings,
 	SetVisible: (self: LucentButton, visible: boolean, animate: boolean?) -> (),
 	AddButton: (self: LucentButton, config: LucentButtonConfig) -> LucentButton,
 	AddInput: (self: LucentButton, config: LucentInputConfig) -> LucentInput,
@@ -788,6 +869,131 @@ export type LucentDivider = {
 export type LucentDividerClass = {
 	new: ((parent: Instance, config: LucentDividerConfig?) -> LucentDivider)
 		& ((parent: Instance, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+}
+
+-- A static picture (Elements/Image). Hidden images give their space back.
+export type LucentImageConfig = {
+	Image: (string | number)?,
+	Transparency: number?,
+	BackgroundTransparency: number?,
+	TintColor: Color3?,
+	Color: Color3?,
+	Height: number?,
+	RectOffset: Vector2?,
+	RectSize: Vector2?,
+	ScaleType: (Enum.ScaleType | string)?,
+	Callback: ((image: string) -> ())?,
+	Visible: boolean?,
+	DependsOn: any?,
+}
+
+export type LucentImage = {
+	Root: Frame,
+	Instance: ImageLabel,
+	Image: string,
+	Transparency: number,
+	BackgroundTransparency: number,
+	TintColor: Color3,
+	Height: number,
+	RectOffset: Vector2,
+	RectSize: Vector2,
+	ScaleType: Enum.ScaleType,
+	Visible: boolean,
+	Callback: (image: string) -> (),
+	SetImage: (self: LucentImage, image: string | number) -> (),
+	SetTransparency: (self: LucentImage, transparency: number, animate: boolean?) -> (),
+	SetBackgroundTransparency: (self: LucentImage, transparency: number, animate: boolean?) -> (),
+	SetTintColor: (self: LucentImage, color: Color3, animate: boolean?) -> (),
+	SetColor: (self: LucentImage, color: Color3, animate: boolean?) -> (),
+	SetHeight: (self: LucentImage, height: number, animate: boolean?) -> (),
+	SetRectOffset: (self: LucentImage, offset: Vector2) -> (),
+	SetRectSize: (self: LucentImage, size: Vector2) -> (),
+	SetScaleType: (self: LucentImage, scaleType: Enum.ScaleType | string) -> (),
+	SetVisible: (self: LucentImage, visible: boolean, animate: boolean?) -> (),
+	Destroy: (self: LucentImage) -> (),
+}
+
+export type LucentImageClass = {
+	new: (parent: Instance, config: LucentImageConfig?) -> LucentImage,
+}
+
+-- Notifications (Elements/Notification, Systems/Notifier) ---------------------------------------
+
+export type LucentNotifySide = "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"
+
+-- A name from CreateNavigation({ Notifications = { Priority } }) or a number
+export type LucentNotifyPriorityValue = string | number
+
+export type LucentNotifyPriorities = { [string]: number }
+
+-- "Button": a Closable notification has a close button. "Click": no button, a click on the notification closes it.
+export type LucentNotifyCloseMethod = "Button" | "Click"
+
+-- CreateNavigation({ Notifications = ... })
+export type LucentNotificationsOptions = {
+	Side: LucentNotifySide?,
+	Cap: (number | false)?,
+	Priority: LucentNotifyPriorities?,
+	CloseMethod: LucentNotifyCloseMethod?,
+	OnError: boolean?,
+}
+
+export type LucentNotificationCloseReason = "Expired" | "Closed" | "Dismissed" | "Cleared"
+
+export type LucentNotificationConfig = {
+	Title: string?,
+	TitleColor: Color3?,
+	Subtitle: string?,
+	SubtitleColor: Color3?,
+	Duration: number?,
+	Persist: boolean?,
+	Priority: LucentNotifyPriorityValue?,
+	SoundId: (string | number)?,
+	Volume: number?,
+	Icon: LucentIconSource?,
+	IconColor: Color3?,
+	Source: (string | false)?,
+	Closable: boolean?,
+	Callback: ((reason: LucentNotificationCloseReason) -> ())?,
+}
+
+export type LucentNotification = {
+	Title: string,
+	Subtitle: string,
+	Duration: number,
+	Persist: boolean,
+	Closable: boolean,
+	Priority: number,
+	PriorityName: string?,
+	Source: string?,
+	State: "Queued" | "Shown" | "Closed",
+	Closed: boolean,
+	SetTitle: (self: LucentNotification, text: string) -> (),
+	SetSubtitle: (self: LucentNotification, text: string) -> (),
+	Close: (self: LucentNotification, animate: boolean?) -> (),
+	Dismiss: (self: LucentNotification, instant: boolean?) -> (),
+	Destroy: (self: LucentNotification, instant: boolean?) -> (),
+}
+
+export type LucentNotificationClass = {
+	new: (manager: any, config: LucentNotificationConfig?) -> LucentNotification,
+}
+
+-- The queue, the cap, the side and the priorities (Lucent.Notifier).
+export type LucentNotifier = {
+	Notify: (config: LucentNotificationConfig | string?) -> LucentNotification,
+	SetSide: (side: LucentNotifySide) -> (),
+	GetSide: () -> LucentNotifySide,
+	SetCap: (cap: number | false) -> (),
+	GetCap: () -> number,
+	SetPriorities: (priorities: LucentNotifyPriorities) -> (),
+	GetPriorities: () -> LucentNotifyPriorities,
+	SetCloseMethod: (method: LucentNotifyCloseMethod) -> (),
+	GetCloseMethod: () -> LucentNotifyCloseMethod,
+	SetErrorReporting: (enabled: boolean) -> (),
+	Clear: (instant: boolean?) -> (),
+	GetActive: () -> { LucentNotification },
+	GetQueued: () -> { LucentNotification },
 }
 
 -- Dependency boxes -----------------------------------------------------------------------------
@@ -836,6 +1042,8 @@ export type LucentDependencyBox = {
 	AddSlider: (self: LucentDependencyBox, config: LucentSliderConfig) -> LucentSlider,
 	AddDropdown: (self: LucentDependencyBox, config: LucentDropdownConfig) -> LucentDropdown,
 	AddKeyPicker: (self: LucentDependencyBox, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentDependencyBox, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddImage: (self: LucentDependencyBox, config: LucentImageConfig?) -> LucentImage,
 	AddDependencyBox: (self: LucentDependencyBox, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 	Destroy: (self: LucentDependencyBox) -> (),
 }
@@ -870,6 +1078,8 @@ export type LucentSubTab = {
 	AddSlider: (self: LucentSubTab, config: LucentSliderConfig) -> LucentSlider,
 	AddDropdown: (self: LucentSubTab, config: LucentDropdownConfig) -> LucentDropdown,
 	AddKeyPicker: (self: LucentSubTab, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentSubTab, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddImage: (self: LucentSubTab, config: LucentImageConfig?) -> LucentImage,
 	AddDependencyBox: (self: LucentSubTab, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 	IsSelected: (self: LucentSubTab) -> boolean,
 	Select: (self: LucentSubTab) -> (),
@@ -910,6 +1120,8 @@ export type LucentTab = {
 	AddSlider: (self: LucentTab, config: LucentSliderConfig) -> LucentSlider,
 	AddDropdown: (self: LucentTab, config: LucentDropdownConfig) -> LucentDropdown,
 	AddKeyPicker: (self: LucentTab, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentTab, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddImage: (self: LucentTab, config: LucentImageConfig?) -> LucentImage,
 	AddDependencyBox: (self: LucentTab, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 	IsOpen: (self: LucentTab) -> boolean,
 	Open: (self: LucentTab) -> (),
@@ -949,12 +1161,111 @@ export type LucentNavigationOptions = {
 	BlurSize: number?,
 	Theme: LucentThemeOverrides?,
 	KeybindMenu: boolean?,
+	RainbowRestoreColor: boolean?,
+	Notifications: LucentNotificationsOptions?,
+}
+
+-- Dialogs ----------------------------------------------------------------------------------------
+
+export type LucentDialogButtonVariant = "Primary" | "Secondary" | "Destructive" | "Ghost"
+
+export type LucentDialogButtonConfig = {
+	Title: string?,
+	Variant: LucentDialogButtonVariant?,
+	Order: number?,
+	WaitTime: number?,
+	Disabled: boolean?,
+	Callback: ((dialog: LucentDialog, name: string) -> ())?,
+}
+
+export type LucentDialogConfig = {
+	Title: string?,
+	TitleColor: Color3?,
+	Description: (string | false)?,
+	DescriptionColor: Color3?,
+	AutoDismiss: boolean?,
+	BackgroundDismiss: boolean?,
+	FooterButtons: { [string]: LucentDialogButtonConfig | (dialog: LucentDialog, name: string) -> () }?,
+	Icon: LucentIconSource?,
+	Width: number?,
+}
+
+-- A gear button on a Toggle, Checkbox, Label, Button, SubButton, Input or Dropdown that opens a floating box (Elements/Settings).
+export type LucentSettingsConfig = {
+	Width: number?,
+}
+
+export type LucentSettings = {
+	Host: any,
+	Instance: CanvasGroup,
+	Content: Frame,
+	Width: number?,
+	Opened: LucentSignal<>,
+	Closed: LucentSignal<>,
+	IsOpen: (self: LucentSettings) -> boolean,
+	Open: (self: LucentSettings) -> (),
+	Close: (self: LucentSettings) -> (),
+	Toggle: (self: LucentSettings) -> (),
+	SetWidth: (self: LucentSettings, width: number?) -> (),
+	Destroy: (self: LucentSettings) -> (),
+	AddLabel: ((self: LucentSettings, config: LucentLabelConfig?) -> LucentLabel)
+		& ((self: LucentSettings, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel),
+	AddDivider: ((self: LucentSettings, config: LucentDividerConfig?) -> LucentDivider)
+		& ((self: LucentSettings, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+	AddButton: (self: LucentSettings, config: LucentButtonConfig) -> LucentButton,
+	AddToggle: (self: LucentSettings, config: LucentToggleConfig) -> LucentToggle,
+	AddInput: (self: LucentSettings, config: LucentInputConfig) -> LucentInput,
+	AddSlider: (self: LucentSettings, config: LucentSliderConfig) -> LucentSlider,
+	AddDropdown: (self: LucentSettings, config: LucentDropdownConfig) -> LucentDropdown,
+	AddKeyPicker: (self: LucentSettings, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentSettings, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddImage: (self: LucentSettings, config: LucentImageConfig?) -> LucentImage,
+	AddDependencyBox: (self: LucentSettings, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
+}
+
+-- reason: "Button" (name is the footer button), "Background", "Dismiss" or "Destroyed"
+export type LucentDialogCloseReason = "Button" | "Background" | "Dismiss" | "Destroyed"
+
+export type LucentDialog = {
+	Root: CanvasGroup,
+	Layer: Frame,
+	Content: Frame,
+	Title: string,
+	Description: (string | false),
+	AutoDismiss: boolean,
+	BackgroundDismiss: boolean,
+	Closed: LucentSignal<LucentDialogCloseReason, string?>,
+	GetContainer: (self: LucentDialog) -> Frame,
+	IsOpen: (self: LucentDialog) -> boolean,
+	SetTitle: (self: LucentDialog, text: string?, color: (Color3 | false)?) -> (),
+	SetDescription: (self: LucentDialog, text: (string | false)?, color: (Color3 | false)?) -> (),
+	AddFooterButton: (self: LucentDialog, name: string, config: (LucentDialogButtonConfig | (dialog: LucentDialog, name: string) -> ())?) -> TextButton?,
+	RemoveFooterButton: (self: LucentDialog, name: string, instant: boolean?) -> (),
+	SetButtonDisabled: (self: LucentDialog, name: string, disabled: boolean) -> (),
+	IsButtonDisabled: (self: LucentDialog, name: string) -> boolean,
+	SetButtonOrder: (self: LucentDialog, name: string, order: number) -> (),
+	Dismiss: (self: LucentDialog, instant: boolean?) -> (),
+	Destroy: (self: LucentDialog) -> (),
+	AddLabel: ((self: LucentDialog, config: LucentLabelConfig?) -> LucentLabel)
+		& ((self: LucentDialog, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel),
+	AddDivider: ((self: LucentDialog, config: LucentDividerConfig?) -> LucentDivider)
+		& ((self: LucentDialog, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+	AddButton: (self: LucentDialog, config: LucentButtonConfig) -> LucentButton,
+	AddToggle: (self: LucentDialog, config: LucentToggleConfig) -> LucentToggle,
+	AddInput: (self: LucentDialog, config: LucentInputConfig) -> LucentInput,
+	AddSlider: (self: LucentDialog, config: LucentSliderConfig) -> LucentSlider,
+	AddDropdown: (self: LucentDialog, config: LucentDropdownConfig) -> LucentDropdown,
+	AddKeyPicker: (self: LucentDialog, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
+	AddColorpicker: (self: LucentDialog, config: LucentColorpickerConfig?) -> LucentColorpicker,
+	AddImage: (self: LucentDialog, config: LucentImageConfig?) -> LucentImage,
+	AddDependencyBox: (self: LucentDialog, config: LucentDependencyBoxConfig?) -> LucentDependencyBox,
 }
 
 export type LucentWindow = {
 	Gui: ScreenGui,
 	Root: CanvasGroup,
 	Tabs: { LucentTab },
+	Dialogs: { LucentDialog },
 	Blur: LucentBlur,
 	TabAdded: LucentSignal<LucentTab>,
 	TabRemoved: LucentSignal<LucentTab>,
@@ -1008,6 +1319,12 @@ export type LucentWindow = {
 	AddTab: (self: LucentWindow, config: LucentTabOptions) -> LucentTab,
 	RemoveTab: (self: LucentWindow, tab: LucentTab) -> (),
 	PlaceTab: (self: LucentWindow, tab: LucentTab) -> (),
+
+	-- Dialogs
+	AddDialog: (self: LucentWindow, config: LucentDialogConfig?) -> LucentDialog,
+	CreateDialog: (self: LucentWindow, config: LucentDialogConfig?) -> LucentDialog,
+	GetDialogs: (self: LucentWindow) -> { LucentDialog },
+	DismissDialogs: (self: LucentWindow, animate: boolean?) -> (),
 	Destroy: (self: LucentWindow) -> (),
 }
 
@@ -1030,6 +1347,8 @@ export type Lucent = {
 	Dropdown: LucentDropdownClass,
 	DropdownDivider: (self: any, title: string?) -> LucentDropdownDivider,
 	KeyPicker: LucentKeyPickerClass,
+	Colorpicker: LucentColorpickerClass,
+	Image: LucentImageClass,
 	DependencyBox: { new: (parent: Instance, config: LucentDependencyBoxConfig?) -> LucentDependencyBox },
 	KeybindMenu: LucentKeybindMenu?,
 	KeybindFrame: CanvasGroup?,
@@ -1039,7 +1358,19 @@ export type Lucent = {
 	Toggle: LucentToggleClass,
 	Button: LucentButtonClass,
 	Divider: LucentDividerClass,
+	Notification: LucentNotificationClass,
+	Notifier: LucentNotifier,
 	Navigation: LucentWindow?,
+	Notify: (self: Lucent, config: LucentNotificationConfig | string?) -> LucentNotification,
+	SetNotifySide: (self: Lucent, side: LucentNotifySide) -> (),
+	GetNotifySide: (self: Lucent) -> LucentNotifySide,
+	SetNotifyCap: (self: Lucent, cap: number | false) -> (),
+	GetNotifyCap: (self: Lucent) -> number,
+	SetNotifyPriority: (self: Lucent, priorities: LucentNotifyPriorities) -> (),
+	GetNotifyPriority: (self: Lucent) -> LucentNotifyPriorities,
+	SetNotifyCloseMethod: (self: Lucent, method: LucentNotifyCloseMethod) -> (),
+	GetNotifyCloseMethod: (self: Lucent) -> LucentNotifyCloseMethod,
+	ClearNotifications: (self: Lucent, instant: boolean?) -> (),
 	CreateNavigation: (self: Lucent, options: LucentNavigationOptions?) -> LucentWindow,
 	GetNavigation: (self: Lucent) -> LucentWindow?,
 	Destroy: (self: Lucent) -> (),

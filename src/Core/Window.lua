@@ -10,9 +10,11 @@ local Cursor = import("Systems/Cursor")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Services = import("Systems/Services")
+local Overlay = import("Systems/Overlay")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
 local Tab = import("Core/Tab")
+local Dialog = import("Elements/Dialog")
 
 local Window = {}
 Window.__index = Window
@@ -61,11 +63,13 @@ function Window.new(gui, config)
 
 	self.Gui = gui
 	self.Tabs = {}
+	self.Dialogs = {} -- the dialogs that are open (see AddDialog)
+	self._cursorHolds = 0 -- open dialogs: each requires the mouse, even while the menu is hidden
 	self.TabAdded = Signal.new()
 	self.TabRemoved = Signal.new()
-	self.VisibleChanged = Signal.new() -- (visible)
-	self.CollapsedChanged = Signal.new() -- (collapsed)
-	self.CompactChanged = Signal.new() -- (compact)
+	self.VisibleChanged = Signal.new()
+	self.CollapsedChanged = Signal.new()
+	self.CompactChanged = Signal.new()
 	self.Destroyed = Signal.new()
 	self._destroyed = false
 	self._order = 0
@@ -85,7 +89,7 @@ function Window.new(gui, config)
 	end
 	self._logoSize = config.LogoSize or layout.LogoSize
 	self._toggleKey = toKeyCode(config.ToggleKey)
-	self._dragSmoothing = config.DragSmoothing -- nil = Draggable's default
+	self._dragSmoothing = config.DragSmoothing
 	self._unlockCursor = config.UnlockCursor ~= false
 	self._cursor = Cursor.new()
 	self._janitor:Add(self._cursor)
@@ -529,11 +533,16 @@ end
 -- Whether the mouse is unlocked and shown while the menu is open.
 function Window:SetUnlockCursor(enabled)
 	self._unlockCursor = enabled and true or false
-	self._cursor:SetActive(self._visible and self._unlockCursor)
+	self:_syncCursor()
 end
 
 function Window:GetUnlockCursor()
 	return self._unlockCursor
+end
+
+-- The mouse is free while the menu and any dialog is open (UnlockCursor).
+function Window:_syncCursor()
+	self._cursor:SetActive((self._visible and self._unlockCursor) or self._cursorHolds > 0)
 end
 
 -- Brings a window/panel above everything else.
@@ -587,13 +596,16 @@ function Window:SetVisible(visible)
 		return
 	end
 	self._visible = visible
+	if not visible then
+		Overlay.Close()
+	end
 
 	self:_presentCore()
 	for _, tab in ipairs(self.Tabs) do
 		tab.Panel:SetMenuVisible(visible)
 	end
 	self.Blur:SetVisible(visible)
-	self._cursor:SetActive(visible and self._unlockCursor)
+	self:_syncCursor()
 	self.VisibleChanged:Fire(visible)
 end
 
@@ -656,6 +668,48 @@ function Window:RemoveTab(tab)
 	self.TabRemoved:Fire(tab)
 end
 
+-- Dialogs ---------------------------------------------------------------------------------------------------------------
+
+-- Opens a modal dialog (see Elements/Dialog). It darkens and blocks everything behind it, takes the same Add methods
+-- as a tab and is closed with dialog:Dismiss() or by a footer button / the background.
+function Window:AddDialog(config)
+	assert(not self._destroyed, "Lucent: AddDialog was called on a destroyed window")
+	return Dialog.new(self, config)
+end
+
+function Window:CreateDialog(config)
+	return self:AddDialog(config)
+end
+
+function Window:GetDialogs()
+	return table.clone(self.Dialogs)
+end
+
+-- Dismisses every open dialog (instantly by default).
+function Window:DismissDialogs(animate)
+	for _, dialog in ipairs(table.clone(self.Dialogs)) do
+		dialog:Dismiss(animate ~= true)
+	end
+end
+
+function Window:_dialogOpened(dialog)
+	table.insert(self.Dialogs, dialog)
+	self._cursorHolds += 1
+	self:_syncCursor()
+end
+
+function Window:_dialogClosed(dialog)
+	local index = table.find(self.Dialogs, dialog)
+	if not index then
+		return
+	end
+	table.remove(self.Dialogs, index)
+	self._cursorHolds = math.max(0, self._cursorHolds - 1)
+	if not self._destroyed then
+		self:_syncCursor()
+	end
+end
+
 -- First-open placement: panels line up in a row to the right of the core window in creation
 -- order, wrapping (with a small cascade) when the row would leave the screen.
 function Window:PlaceTab(tab)
@@ -682,6 +736,7 @@ function Window:Destroy()
 	end
 	self._destroyed = true
 
+	self:DismissDialogs()
 	for _, tab in ipairs(table.clone(self.Tabs)) do
 		tab:Destroy()
 	end

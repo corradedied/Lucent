@@ -9,6 +9,32 @@
 
 ```
 
+## 0.7.0
+
+```diff
++ Settings: element:AddSettings({}) adds a gear next to a Toggle, Label, Button, SubButton, Input or Dropdown. It opens a floating box that takes
++   every Add method of a tab. An element can have one Settings.
++ shared.LucentDev no longer downloads or copies the bundled images: they're read straight from the local assets/ folder. A missing local file is simply missing.
++   https:// icons are still downloaded and cached as usual.
++ Dialogs: window:AddDialog({}) opens a modal overlay and takes every Add method of a tab. The screen darkens and takes every click, so nothing behind the dialog can be used until it closes.
++   Footer buttons: Buttons start from left to right in ascending Order. A WaitTime fills an animated progress bar in the button and blocks it until the time is up.
++ Window: AddDialog (alias CreateDialog), GetDialogs and DismissDialogs. window:Destroy() dismisses any open dialogs. The mouse stays unlocked while a dialog is open.
++ Theme key DialogBackdropTransparency (0.45) for the dark layer behind a dialog. Glass.Apply takes a Look function and glass handles have SetDisabled.
++ Notifications: Lucent:Notify({}) shows timed or persistent toasts that are always visible, no matter the menu visibility. They use the same translucent surface as the panels (SurfaceTransparency).
++   Queue: how much notifications can be on screen at a time, the rest wait, the most important first - none is ever lost. Side: TopLeft, TopRight, BottomLeft or BottomRight.
++   CreateNavigation({ Notifications = { Side, Cap, Priority, CloseMethod, OnError } }): Priority = { Urgent = 0, Warning = 1, Low = 2 }.
++   Theme keys NotifyUrgent, NotifyWarning and NotifyLow.
++ Images: tab:AddImage({}) shows a picture.
++ Colorpickers: toggle:AddColorpicker({}) chains a color swatch onto a toggle. Labels have AddColorpicker too, and tabs/sub-tabs and
++   boxes add a their own label row. Click the swatch to open a dialog with a saturation / brightness selector, a hue bar, a preview and a hex / RGB box.
++   Rainbow: double click the swatch to toggle rainbow. Every rainbow picker stays in sync.
++   With a transparency slider, the color selector and hue bar go away while the transparency is 1 and come back when the transparency is less than 1.
++ CreateNavigation({ RainbowRestoreColor = true }): a Colorpicker whose rainbow is disabled goes back to its Default color.
++   Also Lucent.Colorpicker.ResetOnRainbowOff.
+! Toggles, Sliders and Inputs accept Text as another name for Name (Dropdowns and Buttons already support this).
+! Hiding the menu now closes any open dropdown list, keybind menu or colorpicker dialog (Overlay.Close).
+```
+
 ## 0.6.0
 
 ```diff

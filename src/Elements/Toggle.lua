@@ -10,7 +10,7 @@
 --
 -- Config:
 --	Name             the title (RichText is enabled)                          default "Toggle"
---	Default          the starting state (does not fire callbacks)             default false
+--	Default          the starting state (doesn't fire callbacks)             default false
 --	Tooltip          text shown while hovering                                default nil
 --	DisabledTooltip  text shown while hovering a disabled toggle              default nil
 --	Checkbox         draw a checkbox instead of a switch                      default false
@@ -31,6 +31,7 @@ local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
 local KeyPicker = import("Elements/KeyPicker")
+local Colorpicker = import("Elements/Colorpicker")
 
 local Toggle = {}
 Toggle.__index = Toggle
@@ -123,7 +124,11 @@ function Toggle.new(parent, config)
 	assert(typeof(parent) == "Instance", "Lucent: Toggle.new expects the Instance to parent the toggle to")
 
 	local self = setmetatable({}, Toggle)
-	self.Name = toName(config.Name)
+	local name = config.Name
+	if name == nil then
+		name = config.Text
+	end
+	self.Name = toName(name)
 	self.Value = config.Default == true
 	self.Tooltip = config.Tooltip
 	self.DisabledTooltip = config.DisabledTooltip
@@ -449,6 +454,18 @@ end
 function Toggle:AddKeyPicker(config)
 	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Toggle")
 	return KeyPicker.new(self, config)
+end
+
+-- Chains a Colorpicker onto this toggle (see Elements/Colorpicker).
+function Toggle:AddColorpicker(config)
+	assert(not self._destroyed, "Lucent: cannot add a Colorpicker to a destroyed Toggle")
+	return Colorpicker.new(self, config)
+end
+
+-- Adds a gear that opens a box of more elements (see Elements/Settings).
+function Toggle:AddSettings(config)
+	assert(not self._destroyed, "Lucent: cannot add Settings to a destroyed Toggle")
+	return import("Elements/Settings").new(self, config)
 end
 
 -- Fades the toggle in or out; the space it takes shrinks and grows with it, so no gap is left behind.

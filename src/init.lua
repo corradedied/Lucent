@@ -26,6 +26,17 @@
 		Visible                 default true
 		Blur, BlurSize          animated background blur while the menu is open
 		Theme                   table of Theme keys to apply, e.g. { Accent = Color3.fromRGB(...) }
+		KeybindMenu             show the Keybind Menu from the start (default false)
+		RainbowRestoreColor     a Colorpicker whose rainbow is disabled goes back to its Default color (default false)
+		Notifications           table of notification options (see Elements/Notification):
+			Side          the corner notifications stack in: "TopLeft", "TopRight", "BottomLeft" or "BottomRight" (default "BottomRight")
+			Cap           the most notifications on screen at once; the rest wait in a queue (default 5; 0 = no cap)
+			Priority      { Urgent = 0, Warning = 1, Low = 2 }: names with numbers for the priorities, lower = more important
+			CloseMethod   how a Closable notification is closed: "Button" (a close button, default) or "Click" (no button; click it)
+			OnError       an Urgent notification when the script or Lucent errors, a Warning one when Lucent warns (default false)
+
+	Lucent:Notify({ Title = "...", Subtitle = "...", Duration = 5, Priority = "Low" }) shows a notification (see Elements/Notification);
+	Lucent:SetNotifySide(side), :SetNotifyCap(cap) and :SetNotifyCloseMethod(method).
 
 	There is one navigation window at a time: calling CreateNavigation again replaces the previous one.
 ]]
@@ -33,7 +44,7 @@
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
 
-local VERSION = "0.6.0"
+local VERSION = "0.7.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
@@ -68,10 +79,10 @@ if dev then
 	root = (type(dev) == "string" and dev ~= "") and dev or DEV_ROOT
 	root = root:gsub("\\", "/"):gsub("/+$", "")
 	if not canRead then
-		error("Lucent: shared.LucentDev needs readfile and isfile, which this executor does not have.", 0)
+		error("Lucent: shared.LucentDev needs readfile and isfile, which this executor doesn't have.", 0)
 	end
 	if not isfile(root .. "/src/init.lua") then
-		error(("Lucent: shared.LucentDev is on but %s/src/init.lua does not exist in the workspace."):format(root), 0)
+		error(("Lucent: shared.LucentDev is on but %s/src/init.lua doesn't exist in the workspace."):format(root), 0)
 	end
 end
 
@@ -84,18 +95,56 @@ local function fetch(path)
 end
 
 local cache = {}
+
+-- A module that cannot be loaded shows an Urgent notification (once Systems/Notifier is loaded).
+local lastThrown = nil
+local function failLoad(path, shown, thrown)
+	lastThrown = thrown -- the modules that imported this one see the same error pass through and don't report it again
+	local entry = cache["Systems/Notifier"]
+	if entry and entry.value then
+		pcall(entry.value.ReportLoadFailure, path, shown)
+	end
+	error(thrown, 0)
+end
+
+-- The modules' warn(): the normal warn, which also tells the notifier (Notifications.OnError shows warnings as notifications). The modules
+-- get it through a line put in front of their source.
+local function lucentWarn(...)
+	warn(...)
+	local entry = cache["Systems/Notifier"]
+	if entry and entry.value then
+		pcall(entry.value.OnWarning, ...)
+	end
+end
+local carrier = typeof(shared) == "table" and shared or nil
+if carrier then
+	carrier.__LucentWarn = lucentWarn
+end
+local WARN_PREFIX = 'local warn = (typeof(shared) == "table" and shared.__LucentWarn) or warn; '
+
 local function import(path)
 	local entry = cache[path]
 	if entry then
 		return entry.value
 	end
 
-	local chunk, message = loadstring(fetch(path), "=Lucent/" .. path)
-	if not chunk then
-		error(("Lucent: failed to compile %s: %s"):format(path, tostring(message)), 2)
+	local fetched, source = pcall(fetch, path)
+	if not fetched then
+		failLoad(path, "could not be read: " .. tostring(source), ("Lucent: could not read %s: %s"):format(path, tostring(source)))
 	end
 
-	local value = chunk(import)
+	local chunk, message = loadstring(WARN_PREFIX .. source, "=Lucent/" .. path)
+	if not chunk then
+		failLoad(path, "failed to compile: " .. tostring(message), ("Lucent: failed to compile %s: %s"):format(path, tostring(message)))
+	end
+
+	local ran, value = pcall(chunk, import)
+	if not ran then
+		if value == lastThrown then
+			error(value, 0)
+		end
+		failLoad(path, tostring(value), value)
+	end
 	cache[path] = { value = value }
 	return value
 end
@@ -153,6 +202,7 @@ Config.Set({ Root = root, DataRoot = INSTALL_ROOT, Dev = dev ~= nil, RepoUrl = R
 
 local Container = import("Systems/Container")
 local Theme = import("Systems/Theme")
+local Notifier = import("Systems/Notifier") -- early, so a module that fails to load can still be reported
 local Animation = import("Systems/Animation")
 local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
@@ -160,21 +210,27 @@ local Bundled = import("Assets/Bundled")
 local Window = import("Core/Window")
 local Label = import("Elements/Label")
 local Divider = import("Elements/Divider")
+local Image = import("Elements/Image")
 local Button = import("Elements/Button")
 local Toggle = import("Elements/Toggle")
 local Input = import("Elements/Input")
 local Slider = import("Elements/Slider")
 local Dropdown = import("Elements/Dropdown")
 local KeyPicker = import("Elements/KeyPicker")
+local Colorpicker = import("Elements/Colorpicker")
 local DependencyBox = import("Elements/DependencyBox")
 local KeybindMenu = import("Systems/KeybindMenu")
+local Notification = import("Elements/Notification")
 
 -- Every option CreateNavigation understands; anything else is reported as a likely typo.
 local NAVIGATION_OPTIONS = {
 	Title = true, Subtitle = true, Logo = true, LogoSize = true, Position = true, Width = true,
 	Compact = true, Draggable = true, UnlockCursor = true, DragSmoothing = true, ToggleKey = true,
 	Visible = true, Blur = true, BlurSize = true, Theme = true, KeybindMenu = true,
+	RainbowRestoreColor = true, Notifications = true,
 }
+
+local MOVED_NOTIFY_OPTIONS = { NotifySide = "Side", NotifyCap = "Cap", NotifyPriority = "Priority", NotifyOnError = "OnError" }
 
 local Lucent = {
 	Version = VERSION,
@@ -183,18 +239,22 @@ local Lucent = {
 	Animation = Animation,
 	Glass = Glass,
 	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
-	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible); tabs also have :AddLabel
-	Dropdown = Dropdown, -- Lucent.Dropdown.new(parent, config); tabs and sub-tabs also have :AddDropdown(config); Dropdown.Divider(title)
-	KeyPicker = KeyPicker, -- KeyPicker.new(host, config); toggles, buttons and labels have :AddKeyPicker(config), tabs and sub-tabs too (own row)
-	DependencyBox = DependencyBox, -- DependencyBox.new(parent, config); tabs, sub-tabs and boxes have :AddDependencyBox(config), and every element config takes DependsOn
-	KeybindMenu = nil, -- the floating list of every KeyPicker, made by CreateNavigation (hidden until you toggle it)
+	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible)
+	Dropdown = Dropdown, -- Lucent.Dropdown.new(parent, config)
+	KeyPicker = KeyPicker, -- KeyPicker.new(host, config); toggles, buttons and labels have :AddKeyPicker(config)
+	Colorpicker = Colorpicker, -- Colorpicker.new(host, config); toggles and labels have :AddColorpicker(config)
+	DependencyBox = DependencyBox, -- DependencyBox.new(parent, config); tabs/sub-tabs and boxes have :AddDependencyBox(config), and every element config takes DependsOn
+	KeybindMenu = nil, -- the floating list of every KeyPicker, made by CreateNavigation (hidden until toggled)
 	_keybindMenuVisible = false, -- whether the Keybind Menu should show (set by ToggleKeybindMenu)
 	KeybindFrame = nil, -- the Instance of that menu
-	Slider = Slider, -- Lucent.Slider.new(parent, config); tabs and sub-tabs also have :AddSlider(config)
-	Input = Input, -- Lucent.Input.new(parent, config); tabs and sub-tabs also have :AddInput(config)
-	Toggle = Toggle, -- Lucent.Toggle.new(parent, config); tabs and sub-tabs also have :AddToggle(config)
-	Button = Button, -- Lucent.Button.new(parent, config); tabs and sub-tabs also have :AddButton(config)
+	Slider = Slider, -- Lucent.Slider.new(parent, config); tabs/sub-tabs have :AddSlider(config)
+	Input = Input, -- Lucent.Input.new(parent, config); tabs/sub-tabs have :AddInput(config)
+	Toggle = Toggle, -- Lucent.Toggle.new(parent, config); tabs/sub-tabs have :AddToggle(config)
+	Button = Button, -- Lucent.Button.new(parent, config); tabs/sub-tabs have :AddButton(config)
 	Divider = Divider, -- Lucent.Divider.new(parent, text, margin, marginTop, marginBottom); tabs also have :AddDivider
+	Image = Image, -- Lucent.Image.new(parent, config); tabs/sub-tabs and dependency boxes have :AddImage(config)
+	Notification = Notification, -- the class behind Lucent:Notify(config)
+	Notifier = Notifier, -- the queue, the cap, the side and the priorities of the notifications (Systems/Notifier)
 	Navigation = nil, -- the current core window, set by CreateNavigation
 }
 
@@ -208,8 +268,64 @@ function Lucent.DropdownDivider(first, second)
 	return Dropdown.Divider(title)
 end
 
+-- Notifications ---------------------------------------------------------------------------------------------------------------
+-- Every one of these works with a colon or a dot (Lucent:Notify(config) and Lucent.Notify(config)), before CreateNavigation too:
+-- notifications have their own screen gui and blur and do not need the window.
+local function arguments(first, ...)
+	if first == Lucent then
+		return ...
+	end
+	return first, ...
+end
+
+-- Shows a notification and returns it. See Elements/Notification for the settings and the methods.
+function Lucent.Notify(...)
+	return Notifier.Notify((arguments(...)))
+end
+
+-- Moves the notifications to "TopLeft", "TopRight", "BottomLeft" or "BottomRight". Those already on screen move too.
+function Lucent.SetNotifySide(...)
+	Notifier.SetSide((arguments(...)))
+end
+
+function Lucent.GetNotifySide()
+	return Notifier.GetSide()
+end
+
+-- The most notifications on screen at once; the rest wait in the queue. 0 (or false) removes the cap.
+function Lucent.SetNotifyCap(...)
+	Notifier.SetCap((arguments(...)))
+end
+
+function Lucent.GetNotifyCap()
+	return Notifier.GetCap()
+end
+
+-- Replaces the priorities: Lucent:SetNotifyPriority({ Urgent = 0, Warning = 1, Low = 2 }). Lower numbers are more important.
+function Lucent.SetNotifyPriority(...)
+	Notifier.SetPriorities((arguments(...)))
+end
+
+function Lucent.GetNotifyPriority()
+	return Notifier.GetPriorities()
+end
+
+-- How a Closable notification is closed: "Button" (a close button) or "Click" (no button, click the notification).
+function Lucent.SetNotifyCloseMethod(...)
+	Notifier.SetCloseMethod((arguments(...)))
+end
+
+function Lucent.GetNotifyCloseMethod()
+	return Notifier.GetCloseMethod()
+end
+
+-- Closes every notification, the ones that are still waiting too. Lucent:ClearNotifications(true) skips the animation.
+function Lucent.ClearNotifications(...)
+	Notifier.Clear((arguments(...)))
+end
+
 -- Shows or hides the Keybind Menu. Lucent:ToggleKeybindMenu() flips it, Lucent:ToggleKeybindMenu(true / false) sets it.
--- Works before CreateNavigation too: the choice is applied when the window is built. Returns whether it is visible.
+-- Works before CreateNavigation too: the choice is applied when the window is built. Returns whether it's visible.
 function Lucent.ToggleKeybindMenu(first, second)
 	local visible = first
 	if first == Lucent then
@@ -232,11 +348,22 @@ function Lucent:CreateNavigation(options)
 	)
 	options = options or {}
 
+	-- Notifications first: what goes wrong while the window is built can already be reported.
+	Notifier.Configure(options.Notifications)
+
 	for key in pairs(options) do
 		if not NAVIGATION_OPTIONS[key] then
-			warn(("Lucent: CreateNavigation ignored unknown option %q"):format(tostring(key)))
+			local moved = MOVED_NOTIFY_OPTIONS[key]
+			if moved then
+				warn(("Lucent: CreateNavigation ignored %q: it's now Notifications = { %s = ... }"):format(tostring(key), moved))
+			else
+				warn(("Lucent: CreateNavigation ignored unknown option %q"):format(tostring(key)))
+			end
 		end
 	end
+
+	-- Colorpickers go back to their Default color when their rainbow is switched off (unless asked otherwise, they keep it).
+	Colorpicker.ResetOnRainbowOff = options.RainbowRestoreColor == true
 
 	-- One navigation window at a time.
 	if self.Navigation then
@@ -254,6 +381,9 @@ function Lucent:CreateNavigation(options)
 	local built, navigation = pcall(Window.new, gui, windowOptions)
 	if not built then
 		gui:Destroy() -- don't leave an empty ScreenGui behind
+		if type(options.Notifications) == "table" and options.Notifications.OnError == true then
+			Notifier.ReportLoadFailure("CreateNavigation", navigation)
+		end
 		error(navigation, 0)
 	end
 	self.Navigation = navigation
@@ -293,6 +423,11 @@ end
 function Lucent:Destroy()
 	if self.Navigation then
 		self.Navigation:Destroy()
+	end
+	Colorpicker.ResetOnRainbowOff = false
+	Notifier.Destroy()
+	if carrier and carrier.__LucentWarn == lucentWarn then
+		carrier.__LucentWarn = nil
 	end
 	if env.Lucent == self then
 		env.Lucent = nil

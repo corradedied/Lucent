@@ -35,10 +35,14 @@ local values = {
 	BlurSize = 20, -- background blur strength while the menu is open (0-56)
 	BackdropColor = Color3.fromRGB(5, 7, 12), -- tint laid over the game while the menu is open
 	BackdropTransparency = 0.72, -- 1 disables the tint
+	DialogBackdropTransparency = 0.45, -- the dark layer behind an open Dialog (see Elements/Dialog)
 	ShadowColor = Color3.fromRGB(0, 0, 0), -- drop shadow behind every panel
 	ShadowTransparency = 0.55, -- 1 disables the shadows
 	ShadowSize = 0.8, -- blur radius multiplier
 	ShadowOffset = 8, -- pixels the shadow sits below the panel
+	NotifyUrgent = Color3.fromRGB(255, 96, 96), -- notification priorities: red, orange, blue (see Systems/Notifier)
+	NotifyWarning = Color3.fromRGB(255, 166, 66),
+	NotifyLow = Color3.fromRGB(84, 170, 255),
 	GlowTransparency = 0.55, -- glow behind the sub-tab underline and open-tab indicator; 1 disables
 }
 
@@ -49,7 +53,7 @@ Theme.Layout = {
 	HeaderHeight = 44,
 	RowHeight = 38,
 	Padding = 6,
-	Gap = 14, -- spacing between panels when they are first placed
+	Gap = 14, -- spacing between panels when they're first placed
 	Corner = 12,
 	RowCorner = 8,
 	RimBleedX = 2, -- px of spare room left/right of sub-tab pages and the strip so glass rims and corners aren't clipped

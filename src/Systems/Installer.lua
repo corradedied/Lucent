@@ -2,7 +2,7 @@
 -- fetching ~35 files over HTTP. init.lua runs it on the first load and again when Lucent's version changes.
 --
 --   - manifest.json (repository root) lists every file with its size; the files marked "boot" are the ones the
---     loading UI itself needs, so they are downloaded first
+--     loading UI itself needs, so they're downloaded first
 --   - files download at the same time; the loading UI (Systems/LoadingUI) appears as soon as the boot files
 --     exist locally and shows the percentage (by bytes), the estimated time left and the file being downloaded
 --   - the manifest is written last: a missing or incomplete install is simply installed again

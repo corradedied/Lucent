@@ -1,6 +1,6 @@
--- Builder: the Add methods shared by tabs, sub-tabs and dependency boxes.
--- Builder.Mixin(class, containerFn) adds AddLabel, AddDivider, AddButton, AddToggle, AddInput, AddSlider, AddDropdown,
--- AddKeyPicker and AddDependencyBox to the class. containerFn(self) returns the Instance the elements are parented to.
+-- Builder: the Add methods shared by tabs/sub-tabs and dependency boxes.
+-- Builder.Mixin(class, containerFn) adds all Add components of a tab to the class.
+-- containerFn(self) returns the Instance the elements are parented to.
 -- Every element config (and the Label and Divider table forms) may contain DependsOn = { element, condition } or a list of
 -- those, which wraps the element in a DependencyBox of its own. See Elements/DependencyBox.
 local import = ...
@@ -12,6 +12,8 @@ local Input = import("Elements/Input")
 local Slider = import("Elements/Slider")
 local Dropdown = import("Elements/Dropdown")
 local KeyPicker = import("Elements/KeyPicker")
+local Colorpicker = import("Elements/Colorpicker")
+local Image = import("Elements/Image")
 
 local Builder = {}
 
@@ -106,6 +108,30 @@ function Builder.Mixin(class, containerFn)
 			end
 			local label = Label.new(parent, name ~= nil and tostring(name) or "KeyPicker")
 			return KeyPicker.Standalone(label, config)
+		end)
+	end
+
+	-- Adds a Colorpicker on a label row of its own. To attach one to a toggle or label instead,
+	-- call :AddColorpicker(config) on that element. See Elements/Colorpicker.
+	function class:AddColorpicker(config)
+		config = config or {}
+		return place(self, containerFn, config, function(parent)
+			local name = config.Name
+			if name == nil then
+				name = config.Text
+			end
+			if name == nil then
+				name = config.Title
+			end
+			local label = Label.new(parent, name ~= nil and tostring(name) or "Colorpicker")
+			return Colorpicker.Standalone(label, config)
+		end)
+	end
+
+	-- Image
+	function class:AddImage(config)
+		return place(self, containerFn, config, function(parent)
+			return Image.new(parent, config)
 		end)
 	end
 

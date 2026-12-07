@@ -348,7 +348,7 @@ function Icon:SetColor(color, preset)
 	end
 end
 
--- Changes the fallback letter's source name (does not reload the image).
+-- Changes the fallback letter's source name (doesn't reload the image).
 function Icon:SetName(name)
 	self._name = name
 	if self._letter then

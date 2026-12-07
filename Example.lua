@@ -5,10 +5,6 @@
 		loadstring(readfile("Lucent/Example.lua"))()
 
 	Lucent:CreateNavigation({...}) builds the core window and returns it: window:CreateTab, window:Hide, window:SetTitle, window.VisibleChanged, and so on.
-
-	Right Shift (or the key you pick in the "Window" tab) toggles the menu with the animated blur.
-	Tabs are split into sub-tabs (strip under each panel header). Lucent has no button/toggle components yet (they are on the roadmap), so the example builds
-	its own small rows inside each tab's container - that is exactly what Tab:GetContainer() is for.
 ]]
 
 -- 1. Load the library
@@ -43,6 +39,14 @@ local window = Lucent:CreateNavigation({
 	Visible = true,
 	Blur = true,
 	BlurSize = 22,
+	RainbowRestoreColor = true, -- a Colorpicker whose rainbow is switched off goes back to its Default color
+	Notifications = {
+		Side = "BottomRight", -- "TopLeft", "TopRight", "BottomLeft" or "BottomRight"
+		Cap = 4, -- at most 4 on screen, the rest wait in a queue (0 = no cap)
+		Priority = { Urgent = 0, Warning = 1, Low = 2 }, -- lower = more important
+		CloseMethod = "Button", -- "Button" (a close button) or "Click" (no button, click the notification)
+		OnError = true, -- an Urgent notification when the script or Lucent errors
+	},
 	Theme = {
 		Accent = Color3.fromRGB(104, 196, 255),
 		SurfaceTransparency = 0.5, -- how much of the blurred game shows through the panels
@@ -155,7 +159,12 @@ local inputs = window:CreateTab({ Name = "Inputs" })
 local sliders = window:CreateTab({ Name = "Sliders" })
 local dropdowns = window:CreateTab({ Name = "Dropdowns" })
 local keybinds = window:CreateTab({ Name = "Keybinds" })
-local labels = window:CreateTab({ Name = "Labels" })
+local colorpickers = window:CreateTab({ Name = "Colorpickers" })
+local labels =window:CreateTab({ Name = "Labels" })
+local images = window:CreateTab({ Name = "Images" })
+local notifications = window:CreateTab({ Name = "Notifications" })
+local dialogs = window:CreateTab({ Name = "Dialogs" })
+local elementSettings = window:CreateTab({ Name = "Element Settings" })
 local dividers = window:CreateTab({ Name = "Dividers" })
 
 -- Appearance: live theme changes, split into sub-tabs ------------------------------------------
@@ -664,6 +673,46 @@ keybindApi:AddButton({ Text = "SetName", Func = function() autoFarmKey:SetName(a
 keybindApi:AddButton({ Text = "SetNoUI (hide from the Keybind Menu)", Func = function() autoFarmKey:SetNoUI(not autoFarmKey.NoUI) end })
 keybindApi:AddButton({ Text = "SetDisabled", Func = function() autoFarmKey:SetDisabled(not autoFarmKey.Disabled) end })
 
+-- Colorpickers: toggle / label :AddColorpicker({}) ---------------------------------------------------------------------------------------------
+local colorBasics = colorpickers:AddSubTab({ Name = "Basics" })
+local colorApi = colorpickers:AddSubTab({ Name = "Methods" })
+
+local colorToggle = colorBasics:AddToggle({ Name = "This is a toggle", Default = true })
+local chamsColor = colorToggle:AddColorpicker({
+	Default = Color3.new(1, 0, 0),
+	Title = "Some color",
+	Transparency = 0, -- giving a transparency adds the transparency slider
+	Resizable = true, -- drag the grip in the corner of the dialog
+	Callback = function(color, transparency)
+		report(("colorpicker callback: #%s, transparency %.2f"):format(color:ToHex(), transparency or 0))
+	end,
+})
+chamsColor:OnChanged(function(color) -- as many of these as you like; rainbow changes the color every frame, so stay quiet then
+	if not chamsColor.Rainbow then
+		print("Color changed!", chamsColor.Value, chamsColor.Transparency)
+	end
+end)
+
+-- A color without transparency (picker.Transparency is nil), on a label, with a fixed size dialog.
+local skyLabel = colorBasics:AddLabel({ Text = "Labels can carry a colorpicker too", Size = 14 })
+skyLabel:AddColorpicker({ Name = "Sky color", Default = Color3.fromRGB(104, 196, 255), Title = "Sky", Resizable = false })
+
+-- On its own row, next to a keybind on the same toggle: they line up from the right.
+local espToggle = colorBasics:AddToggle({ Name = "ESP", Checkbox = true })
+espToggle:AddKeyPicker({ Name = "ESP key", Default = "G", Mode = "Toggle", SyncState = true })
+espToggle:AddColorpicker({ Name = "ESP color", Default = Color3.fromRGB(73, 230, 133), Transparency = 0.25 })
+colorBasics:AddColorpicker({ Name = "A colorpicker on its own row", Default = Color3.fromRGB(255, 120, 160), Title = "Pick a color" })
+
+-- Two more rainbows: enable their rainbow and they will keep their exact time with each other.
+colorBasics:AddColorpicker({ Name = "Rainbow A (double click)", Default = Color3.fromRGB(255, 0, 0) }):SetRainbow(true)
+colorBasics:AddColorpicker({ Name = "Rainbow B (double click)", Default = Color3.fromRGB(0, 120, 255) }):SetRainbow(true)
+
+colorApi:AddButton({ Text = "SetValue(Color3.fromRGB(0, 255, 140))", Func = function() chamsColor:SetValue(Color3.fromRGB(0, 255, 140)) end })
+colorApi:AddButton({ Text = "SetValueRGB(Color3.fromRGB(255, 170, 0), 0.5)", Func = function() chamsColor:SetValueRGB(Color3.fromRGB(255, 170, 0), 0.5) end })
+colorApi:AddButton({ Text = "SetValueHSV({ 0.75, 0.8, 1 }, 0)", Func = function() chamsColor:SetValueHSV({ 0.75, 0.8, 1 }, 0) end })
+colorApi:AddButton({ Text = "SetValue(white, { Callback = false })", Func = function() chamsColor:SetValue(Color3.new(1, 1, 1), { Callback = false }) end })
+colorApi:AddButton({ Text = "SetRainbow (toggle)", Func = function() chamsColor:SetRainbow(not chamsColor.Rainbow) end })
+
 -- Dependency boxes: tab:AddDependencyBox({ Dependencies = { { element, condition }, ... }, Require = "All" | "Any" }) ----------------
 local deps = window:CreateTab({ Name = "Dependencies" })
 local depBasics = deps:AddSubTab({ Name = "Basics" })
@@ -719,6 +768,311 @@ row(labels, "Add a label, then destroy it 2s later", function()
 	end)
 end)
 
+-- Notifications: Lucent:Notify({}) --------------------------------------------------------------------------------------------
+local notifyBasics = notifications:AddSubTab({ Name = "Send" })
+local notifySettings = notifications:AddSubTab({ Name = "Settings" })
+
+local sent = 0
+local persistent -- the notification the buttons below update
+notifyBasics:AddButton({
+	Text = "Notify (default priority)",
+	Func = function()
+		sent += 1
+		Lucent:Notify({
+			Title = "New Message",
+			Subtitle = "You received a new message from a friend. (#" .. sent .. ")",
+			Icon = "rbxassetid://132228700346004",
+			SoundId = "129482258880613",
+			Duration = 10,
+			Callback = function(reason)
+				report("notification closed: " .. reason)
+			end,
+		})
+	end,
+})
+notifyBasics:AddButton({ Text = "Urgent (stays until closed)", Func = function()
+	Lucent:Notify({ Title = "Something broke", Subtitle = "This one has to be closed by hand.", SoundId = "129482258880613", Priority = "Urgent", Persist = true, Source = "Demo" })
+end })
+notifyBasics:AddButton({ Text = "Warning (closable)", Func = function()
+	Lucent:Notify({ Title = "Careful", Subtitle = "A closable warning: a close button, or a click (see Settings).", SoundId = "129482258880613", Priority = "Warning", Closable = true, TitleColor = Color3.fromRGB(255, 226, 170) })
+end })
+notifyBasics:AddButton({ Text = "Low", Func = function()
+	Lucent:Notify({ Title = "FYI", Subtitle = "Low priority, blue.", SoundId = "129482258880613", Priority = "Low", Duration = 4 })
+end })
+notifyBasics:AddButton({ Text = "Send 8 at once (the cap queues them)", Func = function()
+	for index = 1, 8 do
+		Lucent:Notify({ Title = "Queued #" .. index, Subtitle = "Urgent ones jump the queue, none is dropped.", Priority = index == 8 and "Urgent" or "Low", SoundId = "129482258880613", Duration = 3 })
+	end
+end })
+
+notifyBasics:AddDivider({ Text = "Persistent", Margin = 4 })
+notifyBasics:AddButton({ Text = "Start a progress notification", Func = function()
+	if persistent and not persistent.Closed then
+		persistent:Close()
+	end
+	persistent = Lucent:Notify({ Title = "Downloading", Subtitle = "0%", Persist = true, SoundId = "129482258880613", Priority = "Low", Source = "Updater" })
+	task.spawn(function()
+		local mine = persistent
+		for percent = 10, 100, 10 do
+			task.wait(0.4)
+			if mine.Closed then
+				return
+			end
+			mine:SetSubtitle(percent .. "%")
+		end
+		mine:SetTitle("Download finished")
+		task.wait(1.5)
+		mine:Close()
+	end)
+end })
+notifyBasics:AddButton({ Text = "Dismiss it", Func = function()
+	if persistent then
+		persistent:Dismiss()
+	end
+end })
+
+notifySettings:AddDropdown({
+	Name = "Side",
+	Values = { "TopLeft", "TopRight", "BottomLeft", "BottomRight" },
+	Default = Lucent:GetNotifySide(),
+	AllowNone = false,
+	Callback = function(value)
+		Lucent:SetNotifySide(value)
+	end,
+})
+notifySettings:AddSlider({
+	Name = "Cap (0 = no cap)",
+	Min = 0,
+	Max = 10,
+	Default = Lucent:GetNotifyCap() == math.huge and 0 or Lucent:GetNotifyCap(),
+	Rounding = 0,
+	Callback = function(value)
+		Lucent:SetNotifyCap(value)
+	end,
+})
+notifySettings:AddDropdown({
+	Name = "Close method",
+	Values = { "Button", "Click" },
+	Default = Lucent:GetNotifyCloseMethod(),
+	AllowNone = false,
+	Callback = function(value)
+		Lucent:SetNotifyCloseMethod(value)
+	end,
+})
+notifySettings:AddButton({ Text = "Clear every notification", Func = function()
+	Lucent:ClearNotifications()
+end })
+
+-- Dialogs: window:AddDialog({}) ------------------------------------------------------------------------------------------------
+dialogs:AddButton({
+	Text = "Confirm / cancel",
+	Func = function()
+		local dialog = window:AddDialog({
+			Title = "Test Dialog",
+			Description = "This is a test dialog. Please confirm or cancel.",
+			AutoDismiss = true,
+			BackgroundDismiss = true,
+			FooterButtons = {
+				Cancel = {
+					Title = "Cancel",
+					Variant = "Ghost",
+					Order = 1,
+					Callback = function()
+						report("dialog: cancelled")
+					end,
+				},
+				Secondary = {
+					Title = "Secondary",
+					Variant = "Secondary",
+					Order = 2,
+					Callback = function()
+						report("dialog: secondary")
+					end,
+				},
+				Delete = {
+					Title = "Delete",
+					Variant = "Destructive",
+					Order = 3,
+					Callback = function()
+						report("dialog: deleted")
+					end,
+				},
+				Confirm = {
+					Title = "Confirm",
+					Variant = "Primary",
+					WaitTime = 3, -- 3 seconds before the button can be pressed
+					Order = 4,
+					Callback = function(self)
+						report("dialog: confirmed")
+					end,
+				},
+			},
+		})
+
+		-- A dialog takes the Add methods of a tab, and can change its own footer while it's open.
+		dialog:AddToggle({
+			Name = "Disable Secondary Button",
+			Default = false,
+			Callback = function(enabled)
+				dialog:SetButtonDisabled("Secondary", enabled)
+			end,
+		})
+		dialog:AddInput({
+			Text = "Type something here:",
+			Callback = function(value)
+				report("dialog input: " .. tostring(value))
+			end,
+		})
+		dialog:AddToggle({
+			Name = "Send Delete to Right",
+			Default = false,
+			Callback = function(enabled)
+				dialog:SetButtonOrder("Delete", enabled and 5 or 3)
+			end,
+		})
+		dialog.Closed:Connect(function(reason, name)
+			report("dialog closed: " .. reason .. (name and (" (" .. name .. ")") or ""))
+		end)
+	end,
+})
+
+dialogs:AddButton({
+	Text = "Icon + live title",
+	Func = function()
+		local dialog = window:AddDialog({
+			Title = "Downloading",
+			Description = "Preparing the files...",
+			Icon = "Download",
+			AutoDismiss = false,
+			FooterButtons = {
+				Hide = { Title = "Hide", Variant = "Ghost", Callback = function(self)
+					self:Dismiss()
+				end },
+			},
+		})
+		task.spawn(function()
+			for step = 1, 3 do
+				task.wait(1.5)
+				if not dialog:IsOpen() then
+					return
+				end
+				dialog:SetDescription(("Step %d of 3..."):format(step))
+			end
+			if dialog:IsOpen() then
+				dialog:SetTitle("Done")
+				dialog:SetDescription("Everything is ready.")
+				dialog:AddFooterButton("Open", { Title = "Open", Variant = "Primary", Callback = function()
+					report("dialog: open")
+				end })
+			end
+		end)
+	end,
+})
+
+dialogs:AddButton({
+	Text = "Colored text, closes on click outside",
+	Func = function()
+		window:AddDialog({
+			Title = "Careful",
+			TitleColor = Color3.fromRGB(255, 166, 66),
+			Description = "Clicking the dark background closes this dialog.",
+			DescriptionColor = Color3.fromRGB(255, 214, 160),
+			BackgroundDismiss = true,
+		})
+	end,
+})
+
+-- Settings: element:AddSettings({}) --------------------------------------------------------------------------------------------
+local aimbot = elementSettings:AddToggle({ Text = "Aimbot", Default = false })
+local aimbotSettings = aimbot:AddSettings({ Width = 220 })
+aimbotSettings:AddSlider({ Text = "FOV", Default = 90, Min = 10, Max = 360, Rounding = 0 })
+aimbotSettings:AddToggle({ Name = "Show circle", Default = true })
+
+local teleport = elementSettings:AddButton({ Text = "Teleport", Func = function()
+	report("teleport pressed")
+end })
+local teleportSettings = teleport:AddSettings()
+teleportSettings:AddDropdown({ Text = "Target", Values = { "Spawn", "Shop", "Boss" }, Default = 1 })
+teleportSettings:AddToggle({ Text = "Tween teleport", Default = true })
+
+local nameInput = elementSettings:AddInput({ Name = "Name", Placeholder = "Type a name" })
+local nameSettings = nameInput:AddSettings()
+nameSettings:AddToggle({ Name = "Trim spaces", Default = true })
+
+local modeDropdown = elementSettings:AddDropdown({ Name = "Mode", Values = { "Legit", "Rage" }, Default = 1 })
+local modeSettings = modeDropdown:AddSettings()
+modeSettings:AddSlider({ Name = "Smoothing", Default = 5, Min = 0, Max = 10 })
+
+local openSettings = elementSettings:AddLabel("A label with settings")
+openSettings:AddSettings():AddLabel("Settings can hold labels too.")
+
+elementSettings:AddButton({ Text = "Open / close the aimbot settings", Func = function()
+	aimbotSettings:Toggle()
+end })
+
+-- Images: Tab:AddImage({}) ---------------------------------------------------------------------------------------------
+local logo = images:AddImage({
+	Image = "http://www.roblox.com/asset/?id=135666356081915",
+	Transparency = 0,
+	TintColor = Color3.new(1, 1, 1),
+	RectOffset = Vector2.zero, -- the part of the picture that is shown: zero size = all of it
+	RectSize = Vector2.zero,
+	ScaleType = Enum.ScaleType.Fit,
+	Height = 200,
+	Callback = function(image)
+		report("image changed: " .. image)
+	end,
+})
+
+images:AddDivider({ Text = "Methods", Margin = 6 })
+images:AddButton({
+	Text = "SetImage (another asset)",
+	Func = function()
+		logo:SetImage(logo.Image:find("135666356081915") and 4155801252 or "http://www.roblox.com/asset/?id=135666356081915")
+	end,
+})
+images:AddSlider({
+	Name = "Transparency",
+	Min = 0,
+	Max = 1,
+	Default = 0,
+	Rounding = 2,
+	Callback = function(value)
+		logo:SetTransparency(value, false)
+	end,
+})
+images:AddButton({
+	Text = "Tint: toggle red",
+	Func = function()
+		logo:SetTintColor(logo.TintColor == Color3.new(1, 1, 1) and Color3.fromRGB(255, 200, 200) or Color3.new(1, 1, 1))
+	end,
+})
+images:AddSlider({
+	Name = "Height",
+	Min = 40,
+	Max = 320,
+	Default = 200,
+	Rounding = 0,
+	Callback = function(value)
+		logo:SetHeight(value, false)
+	end,
+})
+images:AddDropdown({
+	Name = "ScaleType",
+	Values = { "Fit", "Crop", "Stretch", "Slice", "Tile" },
+	Default = "Fit",
+	Callback = function(value)
+		logo:SetScaleType(value)
+	end,
+})
+images:AddToggle({
+	Name = "Visible",
+	Default = true,
+	Callback = function(value)
+		logo:SetVisible(value)
+	end,
+})
+
 -- Dividers: Tab:AddDivider({}) ---------------------------------
 local dividerBasics = dividers:AddSubTab({ Name = "Basics" })
 local dividerSpacing = dividers:AddSubTab({ Name = "Spacing" })
@@ -729,7 +1083,7 @@ dividerBasics:AddLabel({ Text = "Below it. The next divider has text in the midd
 dividerBasics:AddDivider({ Text = "Section" })
 dividerBasics:AddLabel({ Text = "Divider text supports RichText, like every Lucent text:", Size = 13 })
 dividerBasics:AddDivider({ Text = '<font color="rgb(73, 230, 133)">Rich</font> <b>Text</b>' })
-dividerBasics:AddLabel({ Text = "Text that does not fit is cut off with an ellipsis:", Size = 13 })
+dividerBasics:AddLabel({ Text = "Text that doesn't fit is cut off with an ellipsis:", Size = 13 })
 dividerBasics:AddDivider({ Text = "A very long divider title that is far too wide for this panel" })
 row(dividerBasics, "Add a divider, then destroy it 2s later", function()
 	local temporary = dividerBasics:AddDivider({ Text = "Temporary", Margin = 6 })

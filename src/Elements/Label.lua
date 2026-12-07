@@ -22,6 +22,7 @@ local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
 local KeyPicker = import("Elements/KeyPicker")
+local Colorpicker = import("Elements/Colorpicker")
 
 local TextService = Services.TextService
 local RunService = Services.RunService
@@ -448,10 +449,22 @@ function Label:_keyHost()
 	}
 end
 
--- Chains a KeyPicker onto this label (see Elements/KeyPicker for the config).
+-- Chains a KeyPicker onto this label (see Elements/KeyPicker).
 function Label:AddKeyPicker(config)
 	assert(not self._destroyed, "Lucent: cannot add a KeyPicker to a destroyed Label")
 	return KeyPicker.new(self, config)
+end
+
+-- Chains a Colorpicker onto this label (see Elements/Colorpicker).
+function Label:AddColorpicker(config)
+	assert(not self._destroyed, "Lucent: cannot add a Colorpicker to a destroyed Label")
+	return Colorpicker.new(self, config)
+end
+
+-- Adds a gear that opens a box of more elements (see Elements/Settings).
+function Label:AddSettings(config)
+	assert(not self._destroyed, "Lucent: cannot add Settings to a destroyed Label")
+	return import("Elements/Settings").new(self, config)
 end
 
 -- Stops the label: later method calls do nothing, pending fades are dropped, connections are dropped.

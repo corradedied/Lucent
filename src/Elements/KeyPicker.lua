@@ -11,7 +11,6 @@
 --	keybind:OnClick(function() print("clicked", keybind:GetState()) end)
 --	keybind:OnChanged(function(key, mode) print("now", key, mode) end)
 --	-- also: button:AddKeyPicker(), label:AddKeyPicker(), tab:AddKeyPicker() (a label row of its own),
---	-- or from anywhere: KeyPicker.new(host, config)
 --
 -- Config:
 --	Name             text shown in the Keybind Menu and in the tooltip (Text also works)    default "KeyPicker"
@@ -868,7 +867,7 @@ local function holderFor(host, info)
 	holder.AutomaticSize = Enum.AutomaticSize.X
 	holder.Size = UDim2.fromOffset(0, PILL_H)
 	holder.AnchorPoint = info.Top and Vector2.new(1, 0) or Vector2.new(1, 0.5)
-	holder.Position = info.Top and UDim2.new(1, -info.Right, 0, 0) or UDim2.new(1, -info.Right, 0.5, 0)
+	holder.Position = info.Top and UDim2.new(1, -info.Right, 0, info.TopOffset or 0) or UDim2.new(1, -info.Right, 0.5, 0)
 	holder.BackgroundTransparency = 1
 	holder.BorderSizePixel = 0
 	holder.ZIndex = 8
@@ -893,6 +892,7 @@ local function holderFor(host, info)
 end
 
 -- host: a Toggle, Button or Label (anything with a _keyHost method).
+-- _keyHost returns { Parent, Right, Top, TopOffset, Dim, Reserve }. Top puts the holder on the first line and TopOffset moves it down.
 function KeyPicker.new(host, config)
 	config = config or {}
 	assert(type(config) == "table", "Lucent: a KeyPicker takes a configuration table, e.g. { Name = \"...\", Default = \"F\" }")
@@ -949,7 +949,7 @@ function KeyPicker.new(host, config)
 		warn(("Lucent: KeyPicker ignored the unknown Mode %q"):format(tostring(config.Mode)))
 	end
 	if mode and not table.find(modes, mode) then
-		table.insert(modes, mode) -- a Mode you set is always listed, even when Modes does not list it
+		table.insert(modes, mode) -- a Mode you set is always listed, even when Modes doesn't list it
 	end
 	if not mode then
 		mode = table.find(modes, "Toggle") and "Toggle" or modes[1]
@@ -1213,6 +1213,15 @@ function KeyPicker:Destroy(released)
 	if self._ownsHost and not released then
 		host:Destroy()
 	end
+end
+
+-- Shared with Colorpicker: it's in the same holder, so a swatch and key badges share one row.
+-- Anything in a holder is counted in host._keyPickers, which decides when the holder is removed.
+KeyPicker.HolderFor = holderFor
+
+function KeyPicker.NextOrder()
+	order += 1
+	return order
 end
 
 -- Standalone: a label row of its own with the keybind on its right.

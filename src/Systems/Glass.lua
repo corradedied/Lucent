@@ -53,6 +53,10 @@ function Glass:_look()
 	local state = self._state
 	local level = state.Pressed and 3 or (state.Hover and 2 or 1)
 
+	if self._lookFn then
+		return self._lookFn(state, level)
+	end
+
 	if self.Kind == "Inset" then
 		local base = Theme.Get("GlassInsetTransparency")
 		local fill = { base, base - 0.1, base - 0.2 }
@@ -127,6 +131,10 @@ function Glass:SetPressed(pressed)
 	self:_set("Pressed", pressed and true or false)
 end
 
+function Glass:SetDisabled(disabled)
+	self:_set("Disabled", disabled and true or false)
+end
+
 function Glass:SetActive(active)
 	self:_set("Active", active and true or false)
 end
@@ -144,10 +152,13 @@ end
 --   Kind    "Raised" (default, a light pane) or "Inset" (a darker well, for chips and inputs)
 --   Accent 	true: the active state turns accent-colored instead of simply brighter
 --   Corner		corner radius in pixels when the object has no UICorner yet
+--   Look		function(state, level) -> fill color, fill transparency, rim color, rim transparency, sheen transparency;
+--			replaces the built-in look (state: Hover, Pressed, Active, Disabled; level: 1 rest, 2 hover, 3 pressed)
 function Glass.Apply(object, options)
 	options = options or {}
 	local self = setmetatable({}, Glass)
 	self.Object = object
+	self._lookFn = options.Look
 	self.Kind = options.Kind or "Raised"
 	self.Accent = options.Accent == true
 	self._state = { Hover = false, Pressed = false, Active = options.Active == true }

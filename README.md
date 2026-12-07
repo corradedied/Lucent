@@ -52,7 +52,7 @@ shared.LucentDev = "lucante"    -- wherever the Lucent files are located if you 
 local Lucent = loadstring(readfile("Lucent/src/init.lua"), "=Lucent")()
 ```
 
-While it is on, Lucent also keeps `manifest.json` (the list of files the installer downloads) up to date; commit it with
+While it's on, Lucent also keeps `manifest.json` (the list of files the installer downloads) up to date; commit it with
 your changes. `tools/PreviewLoading.lua` shows the loading panel as a user sees it on a first run. Leave `shared.LucentDev`
 unset in anything you hand to other people.
 

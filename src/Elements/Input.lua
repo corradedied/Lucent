@@ -11,7 +11,7 @@
 --
 -- Config:
 --	Name             the title above the box                                     default "Input"
---	Default          the starting text (does not fire callbacks)                 default ""
+--	Default          the starting text (doesn't fire callbacks)                 default ""
 --	InputMode        "Alphabetic" (letters), "Alphanumeric" (letters and numbers) or "Numeric"   default "Alphanumeric"
 --	ClearOnFocus     clear the text when the box is focused                      default true
 --	                 (leaving the box without typing anything restores the old text back)
@@ -323,7 +323,11 @@ function Input.new(parent, config, row)
 	local mode = MODES[string.lower(tostring(config.InputMode or "Alphanumeric"))]
 	assert(mode, "Lucent: InputMode must be \"Alphabetic\", \"Alphanumeric\" or \"Numeric\"")
 
-	self.Name = config.Name == nil and "Input" or tostring(config.Name)
+	local name = config.Name
+	if name == nil then
+		name = config.Text
+	end
+	self.Name = name == nil and "Input" or tostring(name)
 	self.Mode = mode
 	self.Numeric = mode == "Numeric"
 	self.Half = self.Numeric -- a numeric input takes half of its row
@@ -409,6 +413,7 @@ function Input.new(parent, config, row)
 	body.Size = UDim2.new(1, -bleedX * 2, 1, -bleedY * 2)
 	body.BackgroundTransparency = 1
 	body.Parent = content
+	self._body = body
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Name"
@@ -676,6 +681,27 @@ function Input:SetVisible(visible, animate)
 		end
 	end
 	self._row:Layout(not instant)
+end
+
+-- Settings go on the first line, at the right of the name. Reserve keeps the name from going under the gear.
+function Input:_keyHost()
+	return {
+		Parent = self._body,
+		Right = 2,
+		Top = true,
+		TopOffset = -2,
+		Reserve = function(width)
+			if not self._destroyed then
+				self._label.Size = UDim2.new(1, -(4 + width), 0, NAME_HEIGHT - 2)
+			end
+		end,
+	}
+end
+
+-- Adds a gear that opens a box of more elements (see Elements/Settings).
+function Input:AddSettings(config)
+	assert(not self._destroyed, "Lucent: cannot add Settings to a destroyed Input")
+	return import("Elements/Settings").new(self, config)
 end
 
 -- Adds a button next to this input and returns it. When the row is full, the button starts a new row instead.
