@@ -9,6 +9,22 @@
 
 ```
 
+## 0.7.5
+
+```diff
++ Lucide icons: an icon can be the name of a Lucide icon, so setting one is just a string: Icon = "home". The icons are loaded through Molto (https://molto.pages.dev),
++   which stores the sprite sheets locally; Lucent keeps a copy of Molto's loader in case the site is down. Names are case-insensitive, "lucide:moon" works too, and a
++   registered name or a file in the workspace takes priority over a Lucide icon with the same name. Lucent.Icons.Lucide has Fetch, Get, List and more.
++   Loading Molto never blocks an icon: errors are caught, a wait for a stuck load times out after 20 seconds, and the icon shows its fallback.
++ Lucent.Icons.Builtin: the icons of Lucent's own interface ("lucent:x", "lucent:check", "lucent:chevron-right", "lucent:settings", "lucent:square-plus"). They are Lucide
++   images hosted on Roblox, so they need no Molto, download or getcustomasset and show on any executor, offline too. They are the close button of a notification, the gear of
++   Settings, the chevron of tab rows and panel headers, the badge of an unbound KeyPicker and the check mark of checkboxes and dropdown lists.
++ Icons: Fallback = "none" draws nothing while the icon is missing, icon:SetTransparency(value, preset), and a Quiet flag on resolved specs.
+! The Example uses Lucide names for its tab icons.
+- KeyPicker: fixed Escape also opening the Roblox menu while waiting for a key. A hidden TextBox holds the keyboard while waiting, so Escape only cancels the wait and the
+-   pressed key does not reach the game.
+```
+
 ## 0.7.0
 
 ```diff

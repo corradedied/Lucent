@@ -5,11 +5,14 @@
 --   "rbxassetid://", "rbxasset://", "rbxthumb://", roblox.com/asset URLs -> used as-is
 -- (this includes whatever getcustomasset() returned)
 --   "folder/file.png" -> workspace file, converted with getcustomasset
+--   "home", "moon", "chevron-right", "lucide:settings" -> a Lucide icon, through Molto (see Assets/Lucide)
+--   "lucent:x", "lucent:check", ... -> the icons of Lucent's own interface (Icons.Builtin), hosted as asset ids
 --   "https://.../icon.png" -> downloaded once into the cache folder, then getcustomasset
 --   a name added with Icons.Register -> whatever it was registered as
 --   { Image = <any of the above>, RectOffset = Vector2, RectSize = Vector2, Tint = boolean }
 --                                       (sprite sheets, per-icon tint override)
 --   nil / unusable -> lettered badge
+-- A name that is registered (Icons.Register) or a file in the workspace takes priority over a Lucide icon of the same name.
 --
 -- Images that fail to load (wrong id, Decal id, missing file...) swap to the lettered badge
 -- instead of leaving an empty slot.
@@ -19,10 +22,30 @@ local Animation = import("Systems/Animation")
 local Services = import("Systems/Services")
 local Files = import("Assets/Files")
 local Bundled = import("Assets/Bundled")
+local Lucide = import("Assets/Lucide")
 
 local Icons = {}
 
+Icons.Lucide = Lucide -- Icons.Lucide.Fetch(name), .List(), .IsLoaded(), ... (Assets/Lucide)
 Icons.Logo = "lucent:logo" -- the built-in Lucent mark (assets/lucent_logo.png)
+
+-- The icons Lucent uses on its own interface, as "lucent:<name>". They are Lucide images that live on Roblox, so they need no
+-- download, no Molto and no getcustomasset: the close button, the check marks and the gear are there on any executor, offline too.
+-- ("lucent:x" etc. also work as an Icon source of your own.)
+Icons.Builtin = {
+	["x"] = "rbxassetid://10747384394",
+	["check"] = "rbxassetid://10709790644",
+	["chevron-right"] = "rbxassetid://10709791437",
+	["settings"] = "rbxassetid://10734950309",
+	["square-plus"] = "rbxassetid://10734924219",
+}
+
+-- Fetches Lucide icons (by name) in the background, so they show up right away when they are used later.
+function Icons.Prefetch(names)
+	if names then
+		Lucide.Prefetch(names)
+	end
+end
 
 local registry = {}
 
@@ -49,8 +72,9 @@ local function hasPrefix(text)
 	return false
 end
 
--- Returns a spec { Image, Pending, RectOffset, RectSize, Tint } or nil.
--- Pending is a yielding function that produces Image (downloads); callers run it in a thread.
+-- Returns a spec { Image, Pending, Quiet, RectOffset, RectSize, Tint } or nil.
+-- Pending is a yielding function that produces Image (downloads) and optionally a table with more of the spec (RectOffset, RectSize);
+-- callers run it in a thread. Quiet: show nothing while waiting for it instead of the badge.
 function Icons.Resolve(icon, depth)
 	depth = depth or 0
 	if depth > 4 then
@@ -110,6 +134,12 @@ function Icons.Resolve(icon, depth)
 		return nil
 	end
 
+	local builtin = lower:match("^lucent:(.+)$")
+	if builtin then
+		local id = Icons.Builtin[builtin]
+		return id and { Image = id } or nil
+	end
+
 	if hasPrefix(lower) then
 		return { Image = text }
 	end
@@ -135,6 +165,26 @@ function Icons.Resolve(icon, depth)
 		return { Image = content }
 	end
 
+	local name = Lucide.Normalize(text)
+	if name then
+		local spec = Lucide.Get(name)
+		if spec then
+			return table.clone(spec)
+		end
+		if not Lucide.IsMissing(name) and not Lucide.HasFailed() then
+			return {
+				Quiet = true,
+				Pending = function()
+					local fetched = Lucide.Fetch(name)
+					if fetched then
+						return fetched.Image, fetched
+					end
+					return nil
+				end,
+			}
+		end
+	end
+
 	return nil
 end
 
@@ -153,7 +203,7 @@ local Icon = {}
 Icon.__index = Icon
 
 -- properties: Icon, Name (fallback letter), Size, Color, Position, AnchorPoint,
---             Tint (default true), Fallback ("letter" | "dot")
+--             Tint (default true), Fallback ("letter" | "dot" | "none")
 function Icons.new(parent, properties)
 	local self = setmetatable({}, Icon)
 	self._size = properties.Size or Theme.Layout.IconSize
@@ -163,6 +213,7 @@ function Icons.new(parent, properties)
 	self._name = properties.Name
 	self._token = 0
 	self._tinted = true
+	self._transparency = 0
 
 	local root = Instance.new("Frame")
 	root.Name = "Icon"
@@ -210,6 +261,10 @@ function Icon:_showFallback()
 		dotCorner.Parent = dot
 
 		self._dot = dot
+		return
+	end
+
+	if self._fallbackStyle == "none" then
 		return
 	end
 
@@ -275,7 +330,7 @@ function Icon:_showImage(spec, token)
 			return
 		end
 
-		Animation.To(label, "Smooth", { ImageTransparency = 0 })
+		Animation.To(label, "Smooth", { ImageTransparency = self._transparency })
 		if previous then
 			if previous:IsA("ImageLabel") then
 				Animation.To(previous, "Smooth", { ImageTransparency = 1 }).Completed:Once(function()
@@ -319,15 +374,26 @@ function Icon:Set(icon, name, tint)
 		return
 	end
 
-	-- Needs a download first: show the badge now, swap when the file arrives.
-	self:_showFallback()
+	-- Needs a download first: show the badge now (a Quiet one waits without), swap when the file arrives.
+	if not spec.Quiet then
+		self:_showFallback()
+	end -- a Quiet one leaves what is there until the icon arrives
 	if spec.Pending then
 		task.spawn(function()
-			local content = spec.Pending()
-			if content and token == self._token then
+			local content, extra = spec.Pending()
+			if token ~= self._token then
+				return
+			end
+			if content then
 				local resolved = table.clone(spec)
 				resolved.Image, resolved.Pending = content, nil
+				if type(extra) == "table" then
+					resolved.RectOffset = extra.RectOffset or resolved.RectOffset
+					resolved.RectSize = extra.RectSize or resolved.RectSize
+				end
 				self:_showImage(resolved, token)
+			elseif spec.Quiet then
+				self:_showFallback() -- it could not be used: the badge after all
 			end
 		end)
 	end
@@ -345,6 +411,18 @@ function Icon:SetColor(color, preset)
 		Animation.To(self._outline, info, { Color = color })
 	elseif self._dot then
 		Animation.To(self._dot, info, { BackgroundColor3 = color })
+	end
+end
+
+-- Makes the image more or less see-through (0 opaque, 1 invisible), e.g. to dim the icon of a disabled element.
+function Icon:SetTransparency(value, preset)
+	self._transparency = math.clamp(value or 0, 0, 1)
+	if self._image then
+		if preset == "Instant" then
+			Animation.Snap(self._image, { ImageTransparency = self._transparency })
+		else
+			Animation.To(self._image, preset or "Fast", { ImageTransparency = self._transparency })
+		end
 	end
 end
 

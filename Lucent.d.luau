@@ -313,12 +313,13 @@ export type LucentIconSpec = {
 	Tint: boolean?,
 }
 
--- Anything an Icon / Logo option accepts: an asset id, getcustomasset result, HTTPS url, Icons.Register name, or a LucentIconSpec
+-- Anything an Icon / Logo option accepts: an asset id, getcustomasset result, HTTPS url, Icons.Register name, the name of a Lucide icon ("home"), or a LucentIconSpec
 export type LucentIconSource = string | number | LucentIconSpec
 
 export type LucentResolvedIcon = {
 	Image: string?,
-	Pending: (() -> string?)?,
+	Pending: (() -> (string?, LucentIconSpec?))?,
+	Quiet: boolean?,
 	RectOffset: Vector2?,
 	RectSize: Vector2?,
 	Tint: boolean?,
@@ -332,13 +333,14 @@ export type LucentIconProperties = {
 	Position: UDim2?,
 	AnchorPoint: Vector2?,
 	Tint: boolean?,
-	Fallback: ("letter" | "dot")?,
+	Fallback: ("letter" | "dot" | "none")?,
 }
 
 export type LucentIcon = {
 	Root: Frame,
 	Set: (self: LucentIcon, icon: LucentIconSource?, name: string?, tint: boolean?) -> (),
 	SetColor: (self: LucentIcon, color: Color3, preset: (LucentAnimationPreset | TweenInfo)?) -> (),
+	SetTransparency: (self: LucentIcon, value: number, preset: (LucentAnimationPreset | TweenInfo)?) -> (),
 	SetName: (self: LucentIcon, name: string?) -> (),
 	SetTint: (self: LucentIcon, tint: boolean) -> (),
 	SetSize: (self: LucentIcon, size: number, animate: boolean?) -> (),
@@ -346,9 +348,24 @@ export type LucentIcon = {
 	Destroy: (self: LucentIcon) -> (),
 }
 
+-- The Lucide icons (through Molto, see Assets/Lucide). Names are case-insensitive: "home", "Chevron_Right", "lucide:moon".
+export type LucentLucide = {
+	Normalize: (text: any) -> string?,
+	Load: () -> (any?, string?),
+	IsLoaded: () -> boolean,
+	HasFailed: () -> boolean,
+	Get: (name: string) -> LucentIconSpec?,
+	IsMissing: (name: string) -> boolean,
+	Fetch: (name: string) -> LucentIconSpec?,
+	Prefetch: (names: { string }) -> (),
+	List: () -> { string }?,
+}
+
 export type LucentIcons = {
-	-- the built-in Lucent mark
 	Logo: string,
+	Lucide: LucentLucide,
+	Builtin: { [string]: string },
+	Prefetch: (names: { string }?) -> (),
 	Register: (name: string, source: LucentIconSource) -> (),
 	Unregister: (name: string) -> (),
 	Has: (name: string) -> boolean,

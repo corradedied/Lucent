@@ -34,6 +34,7 @@ local Services = import("Systems/Services")
 local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
 local Chevron = import("Core/Chevron")
+local Icons = import("Assets/Icons")
 local Overlay = import("Systems/Overlay")
 
 local UserInputService = Services.UserInputService
@@ -55,6 +56,7 @@ local SEARCH_H = 32
 local ICON = 18
 local DOT = 10
 local DIM = 0.55
+local CHECK = 14 -- the check mark of the selected row
 local MENU_GAP = 4
 local MENU_Z = 2147482000
 local BLEED = 3 -- the list's group is this much larger on every side so the glass rim is not clipped
@@ -733,33 +735,20 @@ local function makeRow(list)
 	line.Parent = frame
 	row.Line = line
 
-	-- the check mark is an "L" turned 45 degrees
-	local check = Instance.new("Frame")
-	check.Name = "Check"
-	check.AnchorPoint = Vector2.new(0.5, 0.5)
-	check.Position = UDim2.new(1, -18, 0.5, -1)
-	check.Size = UDim2.fromOffset(5, 9)
-	check.Rotation = 45
-	check.BackgroundTransparency = 1
-	check.Visible = false
-	check.Parent = frame
-	row.Check = check
-	row.CheckBars = {}
-	local bottom = Instance.new("Frame")
-	bottom.AnchorPoint = Vector2.new(0, 1)
-	bottom.Position = UDim2.fromScale(0, 1)
-	bottom.Size = UDim2.new(1, 0, 0, 2)
-	bottom.BorderSizePixel = 0
-	bottom.Parent = check
-	local right = Instance.new("Frame")
-	right.AnchorPoint = Vector2.new(1, 0)
-	right.Position = UDim2.fromScale(1, 0)
-	right.Size = UDim2.new(0, 2, 1, 0)
-	right.BorderSizePixel = 0
-	right.Parent = check
-	for _, bar in ipairs({ bottom, right }) do
-		table.insert(row.CheckBars, bar)
-	end
+	-- the check mark is the Lucide "check" icon (Icons.Builtin)
+	local check = Icons.new(frame, {
+		Icon = "lucent:check",
+		Name = "check",
+		Size = CHECK,
+		Color = Theme.Get("Accent"),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -18, 0.5, 0),
+		Fallback = "none",
+	})
+	check.Root.Name = "Check"
+	check.Root.Visible = false
+	row.CheckIcon = check
+	row.Check = check.Root
 	return row
 end
 
@@ -848,9 +837,7 @@ function Dropdown:_styleRow(row, index)
 	row.Icon.ImageTransparency = entry.Disabled and DIM or 0
 	row.Dot.BackgroundTransparency = entry.Disabled and DIM or 0
 	row.Check.Visible = selected
-	for _, bar in ipairs(row.CheckBars) do
-		bar.BackgroundColor3 = Theme.Get("Accent")
-	end
+	row.CheckIcon:SetColor(Theme.Get("Accent"), "Instant")
 end
 
 function Dropdown:_renderList()

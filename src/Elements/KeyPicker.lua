@@ -43,6 +43,7 @@ local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
 local KeybindMenu = import("Systems/KeybindMenu")
 local Signal = import("Systems/Signal")
+local Icons = import("Assets/Icons")
 
 local UserInputService = Services.UserInputService
 local TextService = Services.TextService
@@ -53,6 +54,8 @@ KeyPicker._dependencyKind = "KeyPicker" -- can be the source of a DependencyBox 
 
 local PILL_H = 20
 local MIN_W = 30
+local ADD_ICON = "lucent:square-plus" -- the Lucide icon an unbound KeyPicker shows (click to bind a key)
+local ADD_SIZE = 14
 local WIPE_SOFT = 0.2 -- how soft the edge of the wipe is
 local GAP = 4
 local DIM = 0.55
@@ -247,8 +250,13 @@ function KeyPicker:_render(animate)
 		strokeGoal.Transparency = 0.1
 	end
 
-	local text = waiting and "..." or self:GetKeyText()
+	local unbound = not waiting and (self.Value == nil or self.Value == "None")
+	local text = waiting and "..." or (unbound and "" or self:GetKeyText())
 	self:_setText(text, animate ~= false)
+	if self._addIcon then
+		self._addIcon:SetColor(lit and accent or Theme.Get("TextMuted"), animate == false and "Instant" or "Fast")
+		self._addIcon:SetTransparency(unbound and dim or 1, animate == false and "Instant" or "Fast")
+	end
 	if animate == false then
 		Animation.Snap(pill, goal)
 		Animation.Snap(self._text, textGoal)
@@ -497,18 +505,58 @@ function KeyPicker:SetValue(key, mode)
 	end
 end
 
+-- While a keypicker is awaited input, a hidden TextBox holds the keyboard focus. This uses a focused textbox to the key not reach the game.
+local catcher = nil
+
+local function releaseKeys()
+	local box = catcher
+	catcher = nil
+	if box then
+		box:Destroy()
+	end
+end
+
+local function catchKeys(parent)
+	releaseKeys()
+	local box = Instance.new("TextBox")
+	box.Name = "KeyCatcher"
+	box.Size = UDim2.fromOffset(1, 1)
+	box.BackgroundTransparency = 1
+	box.TextTransparency = 1
+	box.Text = ""
+	box.ClearTextOnFocus = false
+	box.Active = false
+	box.Parent = parent
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		box.Text = "" -- whatever was typed is not wanted
+	end)
+	box.FocusLost:Connect(function()
+		-- Escape, Enter or a click elsewhere ends the focus: take back focus while still waiting for a key
+		-- (the press itself is handled by _listen, which ends the wait and releases the box for good)
+		task.defer(function()
+			if catcher == box and listening and box.Parent then
+				box:CaptureFocus()
+			end
+		end)
+	end)
+	catcher = box
+	box:CaptureFocus()
+end
+
 function KeyPicker:_startListening()
 	if listening and listening ~= self then
 		listening:_stopListening()
 	end
 	listening = self
 	self._listenStart = os.clock()
+	catchKeys(self._pill)
 	self:_render(true)
 end
 
 function KeyPicker:_stopListening()
 	if listening == self then
 		listening = nil
+		releaseKeys()
 	end
 	self:_render(true)
 end
@@ -1010,6 +1058,18 @@ function KeyPicker.new(host, config)
 	text.ZIndex = 10
 	text.Parent = pill
 	self._text = text
+	-- the unbound badge shows this instead of text (see _render)
+	self._addIcon = self._janitor:Add(Icons.new(pill, {
+		Icon = ADD_ICON,
+		Name = "+",
+		Size = ADD_SIZE,
+		Color = Theme.Get("TextMuted"),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Fallback = "none",
+	}))
+	self._addIcon.Root.ZIndex = 10
+	self._addIcon:SetTransparency(1, "Instant")
 	self._wipe = Instance.new("UIGradient")
 	self._wipe.Enabled = false
 	self._wipe.Parent = text
@@ -1175,6 +1235,7 @@ function KeyPicker:Destroy(released)
 	self.Changed:Destroy()
 	if listening == self then
 		listening = nil
+		releaseKeys()
 	end
 	if self._menuOpen then
 		self._menuOpen = false

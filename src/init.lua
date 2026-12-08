@@ -44,7 +44,7 @@
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
 
-local VERSION = "0.7.0"
+local VERSION = "0.7.5"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true

@@ -34,7 +34,7 @@ Builder.Mixin(Settings, function(self)
 	return self.Content
 end)
 
-local GEAR_ASSET = 10734950309
+local GEAR_ICON = "lucent:settings" -- the Lucide icon (Icons.Builtin)
 local SETTINGS_Z = 2147481000 -- over every panel and dialog; below dropdown lists (2147482000), which can open inside the box
 local GEAR_SIZE = 20
 local ICON_SIZE = 16
@@ -163,7 +163,7 @@ function Settings.new(host, config)
 	hit.Parent = gear
 
 	self._icon = self._janitor:Add(Icons.new(gear, {
-		Icon = GEAR_ASSET,
+		Icon = GEAR_ICON,
 		Name = "Settings",
 		Size = ICON_SIZE,
 		Color = Theme.Get("TextMuted"),

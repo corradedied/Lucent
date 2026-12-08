@@ -1,4 +1,4 @@
--- Chevron: the right-facing arrow on tab rows and panel headers via the Lucide "chevron-right" image
+-- Chevron: the right-facing arrow on tab rows and panel headers via Lucide's "chevron-right" image (Icons.Builtin)
 -- Rotating it 90 degrees turns it into a down arrow, which is how open tabs are shown.
 local import = ...
 local Theme = import("Systems/Theme")
@@ -8,7 +8,7 @@ local Icons = import("Assets/Icons")
 local Chevron = {}
 Chevron.__index = Chevron
 
-Chevron.Asset = "rbxassetid://10709791437"
+Chevron.Asset = "lucent:chevron-right"
 
 -- properties: Color, Position, AnchorPoint, Rotation
 function Chevron.new(parent, properties)

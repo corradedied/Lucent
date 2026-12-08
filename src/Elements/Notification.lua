@@ -42,7 +42,7 @@ local Icons = import("Assets/Icons")
 local Notification = {}
 Notification.__index = Notification
 
-Notification.CloseIcon = "rbxassetid://10747384394"
+Notification.CloseIcon = "lucent:x" -- the Lucide icon of the close button
 
 local DEFAULT_TITLE = "Untitled"
 local DEFAULT_SUBTITLE = "No Content"
@@ -601,7 +601,7 @@ function Notification:_applyCloseMethod(method)
 	-- the close button
 	if self.Closable and button then
 		if not self._closeButton then
-			local close = Instance.new("ImageButton")
+			local close = Instance.new("TextButton")
 			close.Name = "Close"
 			close.AnchorPoint = Vector2.new(1, 0)
 			close.Position = UDim2.new(1, 0, 0, 1)
@@ -609,20 +609,27 @@ function Notification:_applyCloseMethod(method)
 			close.BackgroundTransparency = 1
 			close.BorderSizePixel = 0
 			close.AutoButtonColor = false
-			close.Image = Notification.CloseIcon
-			close.ImageColor3 = Theme.Get("TextMuted")
+			close.Text = ""
 			close.ZIndex = 5
 			close.Parent = main
 			self._closeButton = close
 			local own = Janitor.new()
 			own:Add(close)
+			local cross = own:Add(Icons.new(close, {
+				Icon = Notification.CloseIcon,
+				Name = "x",
+				Size = CLOSE,
+				Color = Theme.Get("TextMuted"),
+				Fallback = "none",
+			}))
+			cross.Root.ZIndex = 5
 			own:Add(close.MouseEnter:Connect(function()
-				Animation.To(close, "Fast", { ImageColor3 = Theme.Get("Text") })
-				Animation.To(close, "Smooth", { Rotation = 90 }) -- the cross turns a quarter
+				cross:SetColor(Theme.Get("Text"), "Fast")
+				Animation.To(cross.Root, "Smooth", { Rotation = 90 }) -- the cross turns a quarter
 			end))
 			own:Add(close.MouseLeave:Connect(function()
-				Animation.To(close, "Fast", { ImageColor3 = Theme.Get("TextMuted") })
-				Animation.To(close, "Smooth", { Rotation = 0 })
+				cross:SetColor(Theme.Get("TextMuted"), "Fast")
+				Animation.To(cross.Root, "Smooth", { Rotation = 0 })
 			end))
 			own:Add(close.Activated:Connect(function()
 				self:_close("Closed", true)

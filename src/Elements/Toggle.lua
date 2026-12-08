@@ -28,6 +28,7 @@ local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Glass = import("Systems/Glass")
+local Icons = import("Assets/Icons")
 local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
 local KeyPicker = import("Elements/KeyPicker")
@@ -42,6 +43,7 @@ local SIDE = 10 -- padding left and right of the row
 local TRACK_W, TRACK_H = 36, 20
 local KNOB, KNOB_PRESSED, KNOB_INSET = 14, 18, 3
 local BOX = 18
+local CHECK = 14 -- the check mark inside it
 local DIM = 0.55
 
 local function toName(name)
@@ -81,11 +83,8 @@ function Toggle:_applyControl(animate)
 		})
 		-- the check mark grows out of the middle of the box
 		set(self._check, animate and "Expand" or "Instant", {
-			Size = on and UDim2.fromOffset(6, 10) or UDim2.fromOffset(0, 0),
+			Size = on and UDim2.fromOffset(CHECK, CHECK) or UDim2.fromOffset(0, 0),
 		})
-		for _, bar in ipairs(self._checkBars) do
-			set(bar, "Smooth", { BackgroundTransparency = on and 0 or 1 })
-		end
 		return
 	end
 
@@ -230,40 +229,21 @@ function Toggle.new(parent, config)
 		self._boxStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		self._boxStroke.Parent = box
 
-		-- The check mark is an "L" turned 45 degrees: a bar along the bottom and one along the right side.
-		local check = Instance.new("Frame")
-		check.Name = "Check"
-		check.AnchorPoint = Vector2.new(0.5, 0.5)
-		check.Position = UDim2.new(0.5, 0, 0.45, 0)
-		check.Size = UDim2.fromOffset(0, 0)
-		check.Rotation = 45
-		check.BackgroundTransparency = 1
-		check.BorderSizePixel = 0
-		check.Parent = box
-		self._check = check
-
-		self._checkBars = {}
-		local bottom = Instance.new("Frame")
-		bottom.AnchorPoint = Vector2.new(0, 1)
-		bottom.Position = UDim2.fromScale(0, 1)
-		bottom.Size = UDim2.new(1, 0, 0, 2)
-		bottom.BackgroundColor3 = Color3.new(1, 1, 1)
-		bottom.BorderSizePixel = 0
-		bottom.Parent = check
-		local right = Instance.new("Frame")
-		right.AnchorPoint = Vector2.new(1, 0)
-		right.Position = UDim2.fromScale(1, 0)
-		right.Size = UDim2.new(0, 2, 1, 0)
-		right.BackgroundColor3 = Color3.new(1, 1, 1)
-		right.BorderSizePixel = 0
-		right.Parent = check
-		for _, bar in ipairs({ bottom, right }) do
-			bar.BackgroundTransparency = 1
-			local barCorner = Instance.new("UICorner")
-			barCorner.CornerRadius = UDim.new(0, 1)
-			barCorner.Parent = bar
-			table.insert(self._checkBars, bar)
-		end
+		-- The check mark is the Lucide "check" icon (Icons.Builtin). It sits at size 0 while the box is empty and grows out of the middle.
+		local check = Icons.new(box, {
+			Icon = "lucent:check",
+			Name = "check",
+			Size = CHECK,
+			Color = Color3.new(1, 1, 1),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Fallback = "none",
+		})
+		check.Root.Name = "Check"
+		check.Root.Size = UDim2.fromOffset(0, 0)
+		check.Root.ZIndex = 3
+		self._checkIcon = self._janitor:Add(check)
+		self._check = check.Root
 	else
 		local track = Instance.new("Frame")
 		track.Name = "Switch"

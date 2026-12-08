@@ -137,9 +137,10 @@ local logoPath = Lucent.Assets.Path("lucent_logo.png") -- where the bundled logo
 local customAsset = isfile(logoPath) and getcustomasset(logoPath) or nil -- what getcustomasset returns works as-is
 
 Icons.Register("gem", Icons.Logo) -- your own names for any source
-Icons.Register("Palette", "rbxassetid://10734910430")
+Icons.Register("Look", "palette") -- a registered name can point at a Lucide icon too
 
 local iconSources = {
+	{ "Lucide name", "home" }, -- any icon of lucide.dev, loaded through Molto
 	{ "rbxassetid string", "rbxassetid://6031094678" },
 	{ "getcustomasset() result", customAsset },
 	{ "workspace file path", logoPath },
@@ -149,8 +150,8 @@ local iconSources = {
 }
 
 -- 5. Tabs ------------------------------------------------------------------------------------
-local appearance = window:CreateTab({ Name = "Appearance", Icon = "Palette", IconTint = false })
-local windowTab = window:CreateTab({ Name = "Window", Icon = 6031094678, Open = true })
+local appearance = window:CreateTab({ Name = "Appearance", Icon = "palette" })
+local windowTab = window:CreateTab({ Name = "Window", Icon = "app-window", Open = true })
 local icons = window:CreateTab({ Name = "Icons", Icon = customAsset or logoPath, IconTint = false })
 local tabs = window:CreateTab({ Name = "Tabs" }) -- no icon: lettered badge
 local buttons = window:CreateTab({ Name = "Buttons" })
@@ -217,7 +218,7 @@ end)
 -- Window: everything on the core window, split into sub-tabs with icons --------------------------
 local menuPage = windowTab:AddSubTab({ Name = "Menu" })
 local headerPage = windowTab:AddSubTab({ Name = "Header", Icon = "gem", IconTint = false })
-local framePage = windowTab:AddSubTab({ Name = "Frame", Icon = 6031094678 })
+local framePage = windowTab:AddSubTab({ Name = "Frame", Icon = "frame" })
 local blurOn, draggable, subtitleOn = true, true, true
 local titles = cycle({ "Prism", "Lucent", "Glass" })
 local logoSizes = cycle({ 56, 28, 40 })
@@ -438,7 +439,7 @@ local iconToggle
 local iconButton = buttonStates:AddButton({ Text = "SetIcon: add / remove" })
 iconButton.Func = function()
 	iconToggle = not iconToggle
-	iconButton:SetIcon(iconToggle and "Palette" or nil)
+	iconButton:SetIcon(iconToggle and "Look" or nil)
 end
 local targetBtn = buttonStates:AddButton({
 	Text = "Target button",
