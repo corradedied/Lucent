@@ -901,7 +901,7 @@ dialogs:AddButton({
 					Variant = "Ghost",
 					Order = 1,
 					Callback = function()
-						report("dialog: cancelled")
+						report("dialog: canceled")
 					end,
 				},
 				Secondary = {

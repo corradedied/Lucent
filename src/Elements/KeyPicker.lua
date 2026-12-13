@@ -563,7 +563,7 @@ function KeyPicker:_listen(input)
 	local kind = input.UserInputType
 	if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
 		if os.clock() - self._listenStart > 0.12 then
-			self._cancelledAt = os.clock() -- the click that follows must not start listening again
+			self._canceledAt = os.clock() -- the click that follows must not start listening again
 			self:_stopListening()
 		end
 		return
@@ -1098,7 +1098,7 @@ function KeyPicker.new(host, config)
 		if self.Disabled or Overlay.IsOpen() then
 			return
 		end
-		if os.clock() - (self._cancelledAt or 0) < 0.3 then
+		if os.clock() - (self._canceledAt or 0) < 0.3 then
 			return -- that click only ended the binding
 		end
 		task.spawn(safe, self.Clicked)

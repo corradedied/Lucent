@@ -56,7 +56,7 @@ A line that goes on for more than one row starts every row with the same symbol.
 ```diff
 - Window: window:Destroy() now doesn't leave behind its ScreenGui.
 - The Janitor now also cancels the tweens of an instance it destroys and can hold a delayed call (Janitor:Delay) or a thread.
-- A window, a dialog, a notification and the tooltip stop the tweens inside them when they dismiss, and the delayed calls of a notification and a dependency box are cancelled with them.
+- A window, a dialog, a notification and the tooltip stop the tweens inside them when they dismiss, and the delayed calls of a notification and a dependency box are canceled with them.
 - BREAKING: the positional forms of AddLabel and AddDivider are gone and now use a configuration table like the other elements. Passing anything but a table raises an error.
 - BREAKING: Toggle:SetState(state, true) is gone. Use Toggle:SetState(state, { Callback = false }) to change the state without firing the callbacks.
 - ToggleKey: a key name that doesn't exist ("RightShft") now prints a warning before falling back to RightShift, like an unknown CreateNavigation option does.

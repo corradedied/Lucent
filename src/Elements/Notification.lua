@@ -197,7 +197,7 @@ function Notification:_swapText(label, text, restColor)
 	local token = (tokens[label] or 0) + 1
 	tokens[label] = token
 	if label.Text == text then
-		Animation.To(label, "Smooth", { TextTransparency = 0 }) -- an update that was still running is cancelled
+		Animation.To(label, "Smooth", { TextTransparency = 0 }) -- an update that was still running is canceled
 		return
 	end
 	self:_pulse()
