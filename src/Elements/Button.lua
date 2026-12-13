@@ -26,7 +26,7 @@ local Services = import("Systems/Services")
 local Glass = import("Systems/Glass")
 local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
-local KeyPicker = import("Elements/KeyPicker")
+local KeyPicker = import("Systems/Lazy")(import, "Elements/KeyPicker")
 local Icons = import("Assets/Icons")
 
 local UserInputService = Services.UserInputService
@@ -226,8 +226,7 @@ function Button.new(parent, config, row)
 	cell.Parent = row.Root
 	self.Cell = cell
 
-	-- Fade: fades the button as one piece. it's a little larger than the cell so the glass rim around the
-	-- button is not cut off.
+	-- Fade: fades the button as a whole. it's slightly larger than the cell so the glass rim around the button is not cut off.
 	local fade = Instance.new("CanvasGroup")
 	fade.Name = "Fade"
 	fade.Position = UDim2.fromOffset(-bleedX, -bleedY)
@@ -294,7 +293,7 @@ function Button.new(parent, config, row)
 	label.Size = UDim2.new(0, 0, 1, 0)
 	label.BackgroundTransparency = 1
 	label.RichText = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = self:_textColor()
 	label.TextTruncate = Enum.TextTruncate.AtEnd
@@ -373,7 +372,7 @@ function Button.new(parent, config, row)
 				self._icon:SetColor(color, "Smooth")
 			end
 		elseif key == "Font" then
-			label.Font = value
+			label.FontFace = value
 		elseif key == "TextSize" then
 			label.TextSize = value
 		end

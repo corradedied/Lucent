@@ -103,8 +103,8 @@ export type LucentThemeOverrides = {
 	GlassInsetColor: Color3?,
 	GlassInsetTransparency: number?,
 	TextSize: number?,
-	Font: Enum.Font?,
-	FontBold: Enum.Font?,
+	Font: (Font | Enum.Font)?,
+	FontBold: (Font | Enum.Font)?,
 	BlurSize: number?,
 	BackdropColor: Color3?,
 	BackdropTransparency: number?,
@@ -163,8 +163,8 @@ export type LucentTheme = {
 		((key: "GlassInsetColor") -> Color3) &
 		((key: "GlassInsetTransparency") -> number) &
 		((key: "TextSize") -> number) &
-		((key: "Font") -> Enum.Font) &
-		((key: "FontBold") -> Enum.Font) &
+		((key: "Font") -> Font) &
+		((key: "FontBold") -> Font) &
 		((key: "BlurSize") -> number) &
 		((key: "BackdropColor") -> Color3) &
 		((key: "BackdropTransparency") -> number) &
@@ -202,8 +202,8 @@ export type LucentTheme = {
 		((key: "GlassInsetColor", value: Color3) -> ()) &
 		((key: "GlassInsetTransparency", value: number) -> ()) &
 		((key: "TextSize", value: number) -> ()) &
-		((key: "Font", value: Enum.Font) -> ()) &
-		((key: "FontBold", value: Enum.Font) -> ()) &
+		((key: "Font", value: Font | Enum.Font) -> ()) &
+		((key: "FontBold", value: Font | Enum.Font) -> ()) &
 		((key: "BlurSize", value: number) -> ()) &
 		((key: "BackdropColor", value: Color3) -> ()) &
 		((key: "BackdropTransparency", value: number) -> ()) &
@@ -366,10 +366,10 @@ export type LucentIcons = {
 	Lucide: LucentLucide,
 	Builtin: { [string]: string },
 	Prefetch: (names: { string }?) -> (),
-	Register: (name: string, source: LucentIconSource) -> (),
+	Register: (name: string, source: LucentIconSource) -> boolean,
 	Unregister: (name: string) -> (),
 	Has: (name: string) -> boolean,
-	Resolve: (icon: any, depth: number?) -> LucentResolvedIcon?,
+	Resolve: (icon: LucentIconSource?, depth: number?) -> LucentResolvedIcon?,
 	new: (parent: Instance, properties: LucentIconProperties) -> LucentIcon,
 }
 
@@ -440,6 +440,8 @@ export type LucentTabPanel = {
 -- Elements --------------------------------------------------------------------------------------
 
 export type LucentLabelConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Text: string?,
 	Wrap: boolean?,
@@ -448,6 +450,8 @@ export type LucentLabelConfig = {
 }
 
 export type LucentDividerConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Text: string?,
 	Margin: number?,
@@ -471,16 +475,17 @@ export type LucentLabel = {
 	Destroy: (self: LucentLabel) -> (),
 }
 
+-- Text: default nil (empty) | Wrap: default true | Size: default 14 | Visible: default true
 export type LucentLabelClass = {
-	-- text: default nil (empty) | wrap: default true | size: default 14 | visible: default true
-	new: ((parent: Instance, config: LucentLabelConfig?) -> LucentLabel)
-		& ((parent: Instance, text: string?, wrap: boolean?, size: number?, visible: boolean?) -> LucentLabel),
+	new: (parent: Instance, config: LucentLabelConfig?) -> LucentLabel,
 }
 
 -- A list of selectable values (Elements/Dropdown)..
 export type LucentDropdownDivider = { Title: string? }
 
 export type LucentDropdownConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Text: string?,
@@ -549,6 +554,8 @@ export type LucentDropdownClass = {
 
 -- A draggable value with a name, optional prefix/suffix and typed input (Elements/Slider).
 export type LucentSliderConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Text: string?,
@@ -612,6 +619,8 @@ export type LucentSliderClass = {
 export type LucentInputMode = "Alphabetic" | "Alphanumeric" | "Numeric"
 
 export type LucentInputConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Text: string?,
@@ -665,6 +674,8 @@ export type LucentInputClass = {
 
 -- A switch or checkbox row (Elements/Toggle). Created with Tab:AddToggle / SubTab:AddToggle.
 export type LucentToggleConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Text: string?,
@@ -694,8 +705,7 @@ export type LucentToggle = {
 	Changed: LucentSignal<boolean>,
 	Root: Frame,
 	Instance: TextButton,
-	SetState: ((self: LucentToggle, state: boolean, options: LucentToggleSetStateOptions?) -> ())
-		& ((self: LucentToggle, state: boolean, silent: boolean?) -> ()),
+	SetState: (self: LucentToggle, state: boolean, options: LucentToggleSetStateOptions?) -> (),
 	SetName: (self: LucentToggle, name: string) -> (),
 	SetDisabled: (self: LucentToggle, disabled: boolean) -> (),
 	SetVisible: (self: LucentToggle, visible: boolean, animate: boolean?) -> (),
@@ -715,6 +725,8 @@ export type LucentToggleClass = {
 export type LucentKeyPickerMode = "Toggle" | "Hold" | "Always" | "Press"
 
 export type LucentKeyPickerConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Default: (string | EnumItem)?,
@@ -763,6 +775,8 @@ export type LucentKeyPickerClass = {
 
 -- A color swatch chained onto a Toggle or Label (Elements/Colorpicker). Click to open the picking dialog, double click for rainbow.
 export type LucentColorpickerConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Name: string?,
 	Text: string?,
@@ -835,10 +849,12 @@ export type LucentKeybindMenu = {
 
 -- A glass button (Elements/Button). Created with Tab:AddButton / SubTab:AddButton, or chained with Button:AddButton.
 export type LucentButtonConfig = {
+	GlobalSearch: boolean?,
+	Keywords: ({ string } | string)?,
 	DependsOn: LucentDependsOn?,
 	Text: string?,
 	Func: (() -> ())?,
-	Icon: any?,
+	Icon: LucentIconSource?,
 	Safety: boolean?,
 	Tooltip: string?,
 	DisabledTooltip: string?,
@@ -851,7 +867,7 @@ export type LucentButton = {
 	Type: "Button" | "SubButton",
 	Text: string,
 	Func: (() -> ())?,
-	Icon: any?,
+	Icon: LucentIconSource?,
 	Safety: boolean,
 	Tooltip: string?,
 	DisabledTooltip: string?,
@@ -860,7 +876,7 @@ export type LucentButton = {
 	Visible: boolean,
 	Instance: TextButton,
 	Cell: Frame,
-	SetIcon: (self: LucentButton, icon: any?, tint: boolean?) -> (),
+	SetIcon: (self: LucentButton, icon: LucentIconSource?, tint: boolean?) -> (),
 	SetDisabled: (self: LucentButton, disabled: boolean) -> (),
 	AddKeyPicker: (self: LucentButton, config: LucentKeyPickerConfig?) -> LucentKeyPicker,
 	AddSettings: (self: LucentButton, config: LucentSettingsConfig?) -> LucentSettings,
@@ -884,8 +900,7 @@ export type LucentDivider = {
 }
 
 export type LucentDividerClass = {
-	new: ((parent: Instance, config: LucentDividerConfig?) -> LucentDivider)
-		& ((parent: Instance, text: string?, margin: number?, marginTop: number?, marginBottom: number?) -> LucentDivider),
+	new: (parent: Instance, config: LucentDividerConfig?) -> LucentDivider,
 }
 
 -- A static picture (Elements/Image). Hidden images give their space back.
@@ -935,6 +950,9 @@ export type LucentImageClass = {
 }
 
 -- Notifications (Elements/Notification, Systems/Notifier) ---------------------------------------
+
+-- "High" enables everything. "Low" turns off the real-time blur, the glass layers, the shadows and the extra search effects.
+export type LucentQuality = "High" | "Low"
 
 export type LucentNotifySide = "TopLeft" | "TopRight" | "BottomLeft" | "BottomRight"
 
@@ -1157,6 +1175,68 @@ export type LucentTab = {
 	Destroy: (self: LucentTab) -> (),
 }
 
+-- Search ------------------------------------------------------------------------------------------
+
+export type LucentSearchPosition = "Window" | "Top" | Vector2 | UDim2
+
+-- The Search option of CreateNavigation (Systems/Search): true / nil = on, false = no search bar.
+export type LucentSearchConfig = {
+	Enabled: boolean?,
+	Position: LucentSearchPosition?,
+	AnchorPoint: Vector2?,
+	Offset: Vector2?,
+	Width: number?,
+	Placeholder: string?,
+	MaxResults: number?,
+	Draggable: boolean?,
+	HighlightDuration: number?,
+	FocusKey: (Enum.KeyCode | string | false)?,
+}
+
+export type LucentSearchResult = {
+	Name: string,
+	Kind: string,
+	Element: any?,
+	Tab: LucentTab?,
+	SubTab: LucentSubTab?,
+	Score: number?,
+}
+
+-- The custom built rows: window:AddToSearch(row, config) / search:Add(row, config).
+export type LucentSearchEntryConfig = {
+	Name: string?,
+	Keywords: ({ string } | string)?,
+	Kind: string?,
+	GlobalSearch: boolean?,
+}
+
+export type LucentSearchEntry = {
+	Instance: GuiObject,
+	Remove: () -> (),
+}
+
+export type LucentSearch = {
+	Add: (self: LucentSearch, instance: GuiObject, config: (LucentSearchEntryConfig | string)?) -> LucentSearchEntry?,
+	Jumped: LucentSignal<LucentSearchResult>,
+	Changed: LucentSignal<string, number>,
+	Focus: (self: LucentSearch) -> (),
+	Blur: (self: LucentSearch) -> (),
+	GetQuery: (self: LucentSearch) -> string,
+	SetQuery: (self: LucentSearch, text: string) -> (),
+	Clear: (self: LucentSearch) -> (),
+	Find: (self: LucentSearch, query: string, limit: number?) -> { LucentSearchResult },
+	Jump: (self: LucentSearch, target: any) -> boolean,
+	SetPosition: (self: LucentSearch, position: LucentSearchPosition, animate: boolean?) -> (),
+	GetPosition: (self: LucentSearch) -> any,
+	SetEnabled: (self: LucentSearch, enabled: boolean) -> (),
+	IsEnabled: (self: LucentSearch) -> boolean,
+	SetPlaceholder: (self: LucentSearch, text: string) -> (),
+	SetWidth: (self: LucentSearch, width: number) -> (),
+	SetMaxResults: (self: LucentSearch, count: number) -> (),
+	SetDraggable: (self: LucentSearch, enabled: boolean) -> (),
+	Destroy: (self: LucentSearch) -> (),
+}
+
 -- Window ------------------------------------------------------------
 
 export type LucentToggleKey = Enum.KeyCode | string | false
@@ -1180,6 +1260,8 @@ export type LucentNavigationOptions = {
 	KeybindMenu: boolean?,
 	RainbowRestoreColor: boolean?,
 	Notifications: LucentNotificationsOptions?,
+	Search: (LucentSearchConfig | boolean)?,
+	Quality: LucentQuality?,
 }
 
 -- Dialogs ----------------------------------------------------------------------------------------
@@ -1284,6 +1366,7 @@ export type LucentWindow = {
 	Tabs: { LucentTab },
 	Dialogs: { LucentDialog },
 	Blur: LucentBlur,
+	Search: LucentSearch?,
 	TabAdded: LucentSignal<LucentTab>,
 	TabRemoved: LucentSignal<LucentTab>,
 	VisibleChanged: LucentSignal<boolean>,
@@ -1330,6 +1413,7 @@ export type LucentWindow = {
 	GetToggleKey: (self: LucentWindow) -> Enum.KeyCode?,
 	SetBlur: (self: LucentWindow, enabled: boolean, size: number?) -> (),
 	SetBlurSize: (self: LucentWindow, size: number?) -> (),
+	AddToSearch: (self: LucentWindow, instance: GuiObject, config: (LucentSearchEntryConfig | string)?) -> LucentSearchEntry?,
 
 	-- Tabs
 	CreateTab: (self: LucentWindow, config: LucentTabOptions) -> LucentTab,
@@ -1379,6 +1463,8 @@ export type Lucent = {
 	Notifier: LucentNotifier,
 	Navigation: LucentWindow?,
 	Notify: (self: Lucent, config: LucentNotificationConfig | string?) -> LucentNotification,
+	SetQuality: (self: Lucent, quality: LucentQuality) -> (),
+	GetQuality: (self: Lucent) -> LucentQuality,
 	SetNotifySide: (self: Lucent, side: LucentNotifySide) -> (),
 	GetNotifySide: (self: Lucent) -> LucentNotifySide,
 	SetNotifyCap: (self: Lucent, cap: number | false) -> (),

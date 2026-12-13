@@ -5,6 +5,7 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Janitor = import("Systems/Janitor")
 local Textures = import("Assets/Textures")
+local Quality = import("Systems/Quality")
 
 local Shadow = {}
 Shadow.__index = Shadow
@@ -31,7 +32,7 @@ function Shadow.new(target)
 			target.Position.Y.Offset - expand + Theme.Get("ShadowOffset")
 		)
 		image.ZIndex = target.ZIndex - 1
-		image.Visible = target.Visible
+		image.Visible = target.Visible and not Quality.IsLow() -- Low quality: no shadows
 		image.ImageTransparency = 1 - (1 - Theme.Get("ShadowTransparency")) * (1 - target.GroupTransparency)
 	end
 	sync()
@@ -39,6 +40,7 @@ function Shadow.new(target)
 	for _, property in ipairs({ "Position", "AbsoluteSize", "ZIndex", "Visible", "GroupTransparency" }) do
 		self._janitor:Add(target:GetPropertyChangedSignal(property):Connect(sync))
 	end
+	self._janitor:Add(Quality.Changed:Connect(sync))
 	self._janitor:Add(Theme.Changed:Connect(function(key)
 		if key:sub(1, 6) == "Shadow" then
 			sync()

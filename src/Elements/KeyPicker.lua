@@ -46,7 +46,7 @@ local Signal = import("Systems/Signal")
 local Icons = import("Assets/Icons")
 
 local UserInputService = Services.UserInputService
-local TextService = Services.TextService
+local Measure = import("Systems/Measure")
 
 local KeyPicker = {}
 KeyPicker.__index = KeyPicker
@@ -270,10 +270,7 @@ end
 
 -- The badge is as wide as its text (at least MIN_W); the width glides when the text changes.
 function KeyPicker:_fitWidth(text, animate)
-	local ok, bounds = pcall(function()
-		return TextService:GetTextSize(text, Theme.Get("TextSize") - 2, Theme.Get("Font"), Vector2.new(1000, 100))
-	end)
-	local width = math.max(MIN_W, (ok and bounds.X or 10) + 16)
+	local width = math.max(MIN_W, Measure.Width(text, Theme.Get("Font"), Theme.Get("TextSize") - 2) + 16)
 	local goal = { Size = UDim2.fromOffset(width, PILL_H) }
 	if animate then
 		Animation.To(self._pill, "Smooth", goal)
@@ -726,7 +723,7 @@ function KeyPicker:_ensureMenu()
 		label.Position = UDim2.fromOffset(10, 0)
 		label.Size = UDim2.new(1, -28, 1, 0)
 		label.BackgroundTransparency = 1
-		label.Font = Theme.Get("Font")
+		label.FontFace = Theme.Get("Font")
 		label.Text = text
 		label.TextSize = Theme.Get("TextSize") - 1
 		label.TextColor3 = Theme.Get("Text")
@@ -1051,7 +1048,7 @@ function KeyPicker.new(host, config)
 	text.Name = "Key"
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
-	text.Font = Theme.Get("Font")
+	text.FontFace = Theme.Get("Font")
 	text.TextSize = Theme.Get("TextSize") - 2
 	text.TextColor3 = Theme.Get("TextMuted")
 	text.Text = ""
@@ -1144,7 +1141,7 @@ function KeyPicker.new(host, config)
 	end))
 	janitor:Add(Theme.Changed:Connect(function(key, value)
 		if key == "Font" then
-			text.Font = value
+			text.FontFace = value
 			self:_fitWidth(self._shownText or "", false)
 		elseif key == "TextSize" then
 			text.TextSize = value - 2

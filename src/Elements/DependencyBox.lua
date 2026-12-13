@@ -34,7 +34,7 @@ local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Services = import("Systems/Services")
 local Builder = import("Core/Builder")
-local KeyPicker = import("Elements/KeyPicker")
+local KeyPicker = import("Systems/Lazy")(import, "Elements/KeyPicker")
 
 local RunService = Services.RunService
 
@@ -479,7 +479,7 @@ function DependencyBox:_pose(animate)
 	end
 	if not visible then
 		if animate then
-			task.delay(0.25, function()
+			self._janitor:Delay(0.25, function()
 				if token == self._token and not self._destroyed then
 					root.Visible = false
 				end

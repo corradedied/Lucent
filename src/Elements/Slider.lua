@@ -364,7 +364,7 @@ function Slider.new(parent, config)
 	label.Size = UDim2.new(1, -(SIDE * 2), 0, 16)
 	label.BackgroundTransparency = 1
 	label.RichText = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = Theme.Get("Text")
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -377,7 +377,7 @@ function Slider.new(parent, config)
 	local valueLabel = Instance.new("TextLabel")
 	valueLabel.Name = "Value"
 	valueLabel.BackgroundTransparency = 1
-	valueLabel.Font = Theme.Get("Font")
+	valueLabel.FontFace = Theme.Get("Font")
 	valueLabel.TextSize = Theme.Get("TextSize")
 	valueLabel.TextColor3 = Theme.Get("TextMuted")
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Right
@@ -406,7 +406,7 @@ function Slider.new(parent, config)
 	input.BorderSizePixel = 0
 	input.ClearTextOnFocus = false
 	input.TextEditable = true
-	input.Font = Theme.Get("Font")
+	input.FontFace = Theme.Get("Font")
 	input.TextSize = Theme.Get("TextSize")
 	input.TextColor3 = Theme.Get("Text")
 	input.TextXAlignment = Enum.TextXAlignment.Right
@@ -571,7 +571,7 @@ function Slider.new(parent, config)
 		elseif key == "GlassInsetColor" then
 			Animation.To(track, "Smooth", { BackgroundColor3 = value })
 		elseif key == "Font" then
-			label.Font, valueLabel.Font, input.Font = value, value, value
+			label.FontFace, valueLabel.FontFace, input.FontFace = value, value, value
 		elseif key == "TextSize" then
 			label.TextSize, valueLabel.TextSize, input.TextSize = value, value, value
 		end

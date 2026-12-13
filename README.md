@@ -6,7 +6,7 @@ Designed with modularity and maintainability in mind, Lucent makes it possible t
 
 ## Preview
 
-Interface screenshots and demonstrations will be added as development progresses.
+See the [screenshot gallery](docs/gallery.md) for the window, themes, icon sources and more.
 
 ## Installation
 
@@ -46,14 +46,17 @@ Set `shared.LucentDev` **before** the `loadstring` call and Lucent will load str
 workspace (via `readfile`).
 
 ```lua
-shared.LucentDev = true             -- Lucent searched the "lucent" folder of the workspace for its files
-shared.LucentDev = "lucante"    -- wherever the Lucent files are located if you have them placed in a custom location in the workspace
+-- Use one of these two lines:
+shared.LucentDev = true           -- the Lucent files are in the "lucent" folder of the workspace
+shared.LucentDev = "my-lucent"    -- the Lucent files are in another workspace folder (here "my-lucent")
 
-local Lucent = loadstring(readfile("Lucent/src/init.lua"), "=Lucent")()
+-- Then load init.lua from that same folder ("lucent" when LucentDev is true). Folder names are case-sensitive
+-- on some systems, so the folder you set here, the folder on disk and the path below must all be spelled the same.
+local Lucent = loadstring(readfile("lucent/src/init.lua"), "=Lucent")()
 ```
 
 While it's on, Lucent also keeps `manifest.json` (the list of files the installer downloads) up to date; commit it with
-your changes. `tools/PreviewLoading.lua` shows the loading panel as a user sees it on a first run. Leave `shared.LucentDev`
+your changes. `tools/QualityBenchmark.lua` measures what `Lucent:SetQuality("Low")` saves on your computer. `tools/PreviewLoading.lua` shows the loading panel as a user sees it on a first run. Leave `shared.LucentDev`
 unset in anything you hand to other people.
 
 `Example.lua` in the repository root demonstrates the options and APIs the library currently has.
@@ -63,7 +66,7 @@ unset in anything you hand to other people.
 | Path                                      | Responsibility                                     |
 | ----------------------------------------- | -------------------------------------------------- |
 | `src/Core`                                | Main window, tabs, navigation, and window behavior |
-| `src/Elements`                            | Components: `Label`, `Divider`, `Button`, `Toggle`, `Input`, `Slider`, `Dropdown` (more to come)      |
+| `src/Elements`                            | Components: `Label`, `Divider`, `Button`, `Toggle`, `Input`, `Slider`, `Dropdown`, `KeyPicker`, `Colorpicker`, `DependencyBox`, `Image`, `Settings`, `Dialog` and `Notification` |
 | `src/Systems`                             | Animation, acrylic effects, themes, cleanup, installer and loading panel |
 | `src/Assets`                              | Icon resolution, bundled images, executor file helpers |
 | `manifest.json`                           | The files the installer downloads (generated)       |

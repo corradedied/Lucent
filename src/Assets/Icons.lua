@@ -38,6 +38,7 @@ Icons.Builtin = {
 	["chevron-right"] = "rbxassetid://10709791437",
 	["settings"] = "rbxassetid://10734950309",
 	["square-plus"] = "rbxassetid://10734924219",
+	["search"] = "rbxassetid://10734943674",
 }
 
 -- Fetches Lucide icons (by name) in the background, so they show up right away when they are used later.
@@ -49,16 +50,51 @@ end
 
 local registry = {}
 
+-- Names the resolver reads before it looks at the registry, so a registration under one of them can never be used.
+local function unusableName(name)
+	local lower = name:lower()
+	if name:match("^%s*%d+%s*$") then
+		return "a name made only of digits is always read as an asset id"
+	elseif lower:match("^%s*lucent:") then
+		return '"lucent:" names belong to Lucent\'s own icons (Icons.Builtin)'
+	elseif lower:match("^%s*[%a]+://") or lower:match("^%s*https?:") then
+		return "a name that looks like a link or an asset path is used as that link or path"
+	end
+	return nil
+end
+
+-- A registry key is the name without spaces, in lower case.
+local function keyOf(name: string): string
+	local trimmed = string.gsub(name, "^%s*(.-)%s*$", "%1")
+	return string.lower(trimmed)
+end
+
+-- name: the text an icon source can use. source: anything an Icon option takes (an asset id, a link, a file, a Lucide name, etc.)
+-- A name that can never be reached (see unusableName) is not registered.
 function Icons.Register(name, source)
-	registry[string.lower(name)] = source
+	assert(type(name) == "string" and name:match("%S"), "Lucent: Icons.Register expects a name (a non-empty string) as its first argument")
+	local kind = type(source)
+	assert(
+		kind == "string" or kind == "number" or kind == "table",
+		"Lucent: Icons.Register expects an icon source (an asset id, a link, a file, a Lucide name or a { Image = ... } table) as its second argument"
+	)
+	local problem = unusableName(name)
+	if problem then
+		warn(("Lucent: Icons.Register ignored %q: %s."):format(name, problem))
+		return false
+	end
+	registry[keyOf(name)] = source
+	return true
 end
 
 function Icons.Unregister(name)
-	registry[string.lower(name)] = nil
+	if type(name) == "string" then
+		registry[keyOf(name)] = nil
+	end
 end
 
 function Icons.Has(name)
-	return registry[string.lower(name)] ~= nil
+	return type(name) == "string" and registry[keyOf(name)] ~= nil
 end
 
 local PREFIXES = { "rbxassetid://", "rbxasset://", "rbxthumb://", "rbxgameasset://" }
@@ -253,6 +289,7 @@ function Icon:_showFallback()
 		dot.Position = UDim2.fromScale(0.5, 0.5)
 		dot.Size = UDim2.fromOffset(10, 10)
 		dot.BackgroundColor3 = self._color
+		dot.BackgroundTransparency = self._transparency
 		dot.BorderSizePixel = 0
 		dot.Parent = badge
 
@@ -275,16 +312,18 @@ function Icon:_showFallback()
 	local outline = Instance.new("UIStroke")
 	outline.Thickness = 1.5
 	outline.Color = self._color
+	outline.Transparency = self._transparency
 	outline.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	outline.Parent = badge
 
 	local letter = Instance.new("TextLabel")
 	letter.Size = UDim2.fromScale(1, 1)
 	letter.BackgroundTransparency = 1
-	letter.Font = Theme.Get("FontBold")
+	letter.FontFace = Theme.Get("FontBold")
 	letter.Text = string.upper(string.sub(tostring(self._name or "?"), 1, 1))
 	letter.TextSize = math.floor(self._size * 0.62)
 	letter.TextColor3 = self._color
+	letter.TextTransparency = self._transparency
 	letter.Parent = badge
 
 	self._letter, self._outline = letter, outline
@@ -414,16 +453,24 @@ function Icon:SetColor(color, preset)
 	end
 end
 
--- Makes the image more or less see-through (0 opaque, 1 invisible), e.g. to dim the icon of a disabled element.
+-- Transparency applies to the image and to the fallbacks such as the letter badge and the dot, and to the ones that appear later.
 function Icon:SetTransparency(value, preset)
-	self._transparency = math.clamp(value or 0, 0, 1)
-	if self._image then
+	self._transparency = math.clamp(tonumber(value) or 0, 0, 1)
+	local goal = self._transparency
+	local function apply(object, property)
+		if not object then
+			return
+		end
 		if preset == "Instant" then
-			Animation.Snap(self._image, { ImageTransparency = self._transparency })
+			Animation.Snap(object, { [property] = goal })
 		else
-			Animation.To(self._image, preset or "Fast", { ImageTransparency = self._transparency })
+			Animation.To(object, preset or "Fast", { [property] = goal })
 		end
 	end
+	apply(self._image, "ImageTransparency")
+	apply(self._letter, "TextTransparency")
+	apply(self._outline, "Transparency")
+	apply(self._dot, "BackgroundTransparency")
 end
 
 -- Changes the fallback letter's source name (doesn't reload the image).

@@ -31,8 +31,9 @@ local Glass = import("Systems/Glass")
 local Icons = import("Assets/Icons")
 local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
-local KeyPicker = import("Elements/KeyPicker")
-local Colorpicker = import("Elements/Colorpicker")
+local Lazy = import("Systems/Lazy")
+local KeyPicker = Lazy(import, "Elements/KeyPicker")
+local Colorpicker = Lazy(import, "Elements/Colorpicker")
 
 local Toggle = {}
 Toggle.__index = Toggle
@@ -155,7 +156,7 @@ function Toggle.new(parent, config)
 	root.Parent = parent
 	self.Root = root
 
-	-- Fade: fades the row as one piece; a little larger than the slot so the glass rim is not cut off.
+	-- Fade: fades the row as a whole; slightly larger than the slot so the glass rim is not cut off.
 	local fade = Instance.new("CanvasGroup")
 	fade.Name = "Fade"
 	fade.Position = UDim2.fromOffset(-bleedX, -bleedY)
@@ -201,7 +202,7 @@ function Toggle.new(parent, config)
 	label.Size = UDim2.new(1, -(SIDE * 2 + controlWidth + 8), 1, 0)
 	label.BackgroundTransparency = 1
 	label.RichText = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = self:_textColor()
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -344,7 +345,7 @@ function Toggle.new(parent, config)
 		if key == "Accent" or key == "Danger" or key == "GlassInsetColor" or key == "GlassInsetTransparency" or key == "TextMuted" or key == "Highlight" then
 			self:_applyControl(true)
 		elseif key == "Font" then
-			label.Font = value
+			label.FontFace = value
 		elseif key == "TextSize" then
 			label.TextSize = value
 		end
@@ -366,10 +367,9 @@ end
 function Toggle:SetState(state, options)
 	state = state == true
 	local fire = true
-	if type(options) == "table" then
+	if options ~= nil then
+		assert(type(options) == "table", "Lucent: Toggle:SetState takes an options table, like { Callback = false }")
 		fire = options.Callback ~= false
-	elseif options == true then
-		fire = false
 	end
 	if self._destroyed or self.Value == state then
 		return

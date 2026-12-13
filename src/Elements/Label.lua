@@ -1,7 +1,7 @@
 -- Label: a piece of text for a tab or panel. RichText is enabled by default, so markup such as
 -- <b>bold</b> or <font color="rgb(73, 230, 133)">colored</font> works in every label:
 --
---	local label = Label.new(tab:GetContainer(), "[<font color=\"rgb(73, 230, 133)\">Lucent</font>] <b>Rich Text</b>!")
+--	local label = Label.new(tab:GetContainer(), { Text = "[<font color=\"rgb(73, 230, 133)\">Lucent</font>] <b>Rich Text</b>!" })
 --	-- or, from a tab / sub-tab: tab:AddLabel({ Text = "...", Wrap = false, Size = 12 })
 --
 -- Label.new(parent, config)   config keys: Text, Wrap, Size, Visible
@@ -21,8 +21,9 @@ local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
-local KeyPicker = import("Elements/KeyPicker")
-local Colorpicker = import("Elements/Colorpicker")
+local Lazy = import("Systems/Lazy")
+local KeyPicker = Lazy(import, "Elements/KeyPicker")
+local Colorpicker = Lazy(import, "Elements/Colorpicker")
 
 local TextService = Services.TextService
 local RunService = Services.RunService
@@ -65,7 +66,7 @@ end
 local function measure(root, text, width)
 	local params = Instance.new("GetTextBoundsParams")
 	params.Text = text
-	params.Font = root.FontFace
+	params.FontFace = root.FontFace
 	params.Size = root.TextSize
 	params.Width = width
 	return TextService:GetTextBoundsAsync(params)
@@ -84,12 +85,13 @@ local function largest(low, high, fits)
 	return low
 end
 
-function Label.new(parent, text, wrap, size, visible)
-	if type(text) == "table" then
-		local config = text
-		text, wrap, size, visible = config.Text, config.Wrap, config.Size, config.Visible
-	end
+function Label.new(parent, config)
 	assert(typeof(parent) == "Instance", "Lucent: Label.new expects the Instance to parent the label to")
+	if config == nil then
+		config = {}
+	end
+	assert(type(config) == "table", "Lucent: Label.new expects a settings table, like { Text = \"...\", Wrap = false, Size = 12 }")
+	local text, wrap, size, visible = config.Text, config.Wrap, config.Size, config.Visible
 
 	local self = setmetatable({}, Label)
 
@@ -110,7 +112,7 @@ function Label.new(parent, text, wrap, size, visible)
 	root.BackgroundTransparency = 1
 	root.BorderSizePixel = 0
 	root.RichText = true
-	root.Font = Theme.Get("Font")
+	root.FontFace = Theme.Get("Font")
 	root.Text = self.Text
 	root.TextSize = self.Size
 	root.TextColor3 = Theme.Get("Text")
@@ -133,7 +135,7 @@ function Label.new(parent, text, wrap, size, visible)
 		if key == "Text" then
 			Animation.To(root, "Smooth", { TextColor3 = value })
 		elseif key == "Font" then
-			root.Font = value
+			root.FontFace = value
 		end
 	end))
 

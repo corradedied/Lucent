@@ -61,6 +61,32 @@ function Animation.To(instance, info, properties)
 	return tween
 end
 
+-- Stops every tween that is running on this instance.
+function Animation.Cancel(instance)
+	local record = active[instance]
+	if not record then
+		return
+	end
+	active[instance] = nil
+	for _, tween in pairs(record) do
+		tween:Cancel()
+	end
+end
+
+-- Stops every tween running on root or anything inside it. Called before a window, a notification, a dialog or the tooltip is
+-- destroyed, so no tween is left playing on something that is canceling.
+function Animation.CancelIn(root)
+	local found = {}
+	for instance in pairs(active) do
+		if instance == root or instance:IsDescendantOf(root) then
+			table.insert(found, instance)
+		end
+	end
+	for _, instance in ipairs(found) do
+		Animation.Cancel(instance)
+	end
+end
+
 -- Sets properties immediately. Unlike assigning them directly, this first cancels any running same-property
 -- tweens, so a snap is never overridden by an in-progress animation.
 function Animation.Snap(instance, properties)

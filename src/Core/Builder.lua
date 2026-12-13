@@ -4,16 +4,19 @@
 -- Every element config (and the Label and Divider table forms) may contain DependsOn = { element, condition } or a list of
 -- those, which wraps the element in a DependencyBox of its own. See Elements/DependencyBox.
 local import = ...
+local Lazy = import("Systems/Lazy")
 local Label = import("Elements/Label")
 local Divider = import("Elements/Divider")
 local Button = import("Elements/Button")
 local Toggle = import("Elements/Toggle")
-local Input = import("Elements/Input")
-local Slider = import("Elements/Slider")
-local Dropdown = import("Elements/Dropdown")
-local KeyPicker = import("Elements/KeyPicker")
-local Colorpicker = import("Elements/Colorpicker")
-local Image = import("Elements/Image")
+-- Elements a script may never use are loaded on their first Add call (Systems/Lazy).
+local Input = Lazy(import, "Elements/Input")
+local Slider = Lazy(import, "Elements/Slider")
+local Dropdown = Lazy(import, "Elements/Dropdown")
+local KeyPicker = Lazy(import, "Elements/KeyPicker")
+local Colorpicker = Lazy(import, "Elements/Colorpicker")
+local Image = Lazy(import, "Elements/Image")
+local Search = import("Systems/Search")
 
 local Builder = {}
 
@@ -21,8 +24,9 @@ local function loadBox()
 	return import("Elements/DependencyBox") -- later than the others: the box itself uses the Builder
 end
 
--- Calls build(parent) with the container, or with the content of a new box when config.DependsOn is set.
-local function place(self, containerFn, config, build)
+-- Calls build(parent) with the container, or with the content of a new box when config.DependsOn is set. kind names the element
+-- for the search (Systems/Search), which lists every element that has a name.
+local function place(self, containerFn, config, build, kind)
 	local container = containerFn(self)
 	if type(config) == "table" and config.DependsOn ~= nil then
 		local box = loadBox().new(container, { Dependencies = config.DependsOn, Own = true })
@@ -38,66 +42,68 @@ local function place(self, containerFn, config, build)
 		if self._track then
 			self:_track(box) -- inside another box: it hides and shows this one too
 		end
+		Search.Register(result, kind, config, self)
 		return result
 	end
 	local result = build(container)
 	if self._track then
 		self:_track(result)
 	end
+	Search.Register(result, kind, config, self)
 	return result
 end
 
 function Builder.Mixin(class, containerFn)
 	-- Label
-	function class:AddLabel(text, wrap, size, visible)
-		return place(self, containerFn, text, function(parent)
-			return Label.new(parent, text, wrap, size, visible)
-		end)
+	function class:AddLabel(config)
+		return place(self, containerFn, config, function(parent)
+			return Label.new(parent, config)
+		end, "Label")
 	end
 
 	-- Divider
-	function class:AddDivider(text, margin, marginTop, marginBottom)
-		return place(self, containerFn, text, function(parent)
-			return Divider.new(parent, text, margin, marginTop, marginBottom)
-		end)
+	function class:AddDivider(config)
+		return place(self, containerFn, config, function(parent)
+			return Divider.new(parent, config)
+		end, "Divider")
 	end
 
 	-- Button
 	function class:AddButton(config)
 		return place(self, containerFn, config, function(parent)
 			return Button.new(parent, config)
-		end)
+		end, "Button")
 	end
 
 	-- Toggle
 	function class:AddToggle(config)
 		return place(self, containerFn, config, function(parent)
 			return Toggle.new(parent, config)
-		end)
+		end, "Toggle")
 	end
 
 	-- Input
 	function class:AddInput(config)
 		return place(self, containerFn, config, function(parent)
 			return Input.new(parent, config)
-		end)
+		end, "Input")
 	end
 
 	-- Slider
 	function class:AddSlider(config)
 		return place(self, containerFn, config, function(parent)
 			return Slider.new(parent, config)
-		end)
+		end, "Slider")
 	end
 
 	-- Dropdown
 	function class:AddDropdown(config)
 		return place(self, containerFn, config, function(parent)
 			return Dropdown.new(parent, config)
-		end)
+		end, "Dropdown")
 	end
 
-	-- Adds a KeyPicker on a label row of its own. To attach a keybind to a toggle, button or
+	-- Adds a KeyPicker on it's own label row. To attach a keybind to a toggle, button or
 	-- label instead, call :AddKeyPicker(config) on that element. See Elements/KeyPicker.
 	function class:AddKeyPicker(config)
 		config = config or {}
@@ -106,9 +112,9 @@ function Builder.Mixin(class, containerFn)
 			if name == nil then
 				name = config.Text
 			end
-			local label = Label.new(parent, name ~= nil and tostring(name) or "KeyPicker")
+			local label = Label.new(parent, { Text = name ~= nil and tostring(name) or "KeyPicker" })
 			return KeyPicker.Standalone(label, config)
-		end)
+		end, "KeyPicker")
 	end
 
 	-- Adds a Colorpicker on a label row of its own. To attach one to a toggle or label instead,
@@ -123,16 +129,16 @@ function Builder.Mixin(class, containerFn)
 			if name == nil then
 				name = config.Title
 			end
-			local label = Label.new(parent, name ~= nil and tostring(name) or "Colorpicker")
+			local label = Label.new(parent, { Text = name ~= nil and tostring(name) or "Colorpicker" })
 			return Colorpicker.Standalone(label, config)
-		end)
+		end, "Colorpicker")
 	end
 
 	-- Image
 	function class:AddImage(config)
 		return place(self, containerFn, config, function(parent)
 			return Image.new(parent, config)
-		end)
+		end, "Image")
 	end
 
 	-- Adds a DependencyBox

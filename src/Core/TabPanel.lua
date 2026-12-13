@@ -59,7 +59,7 @@ function TabPanel.new(tab, window)
 	title.Size = UDim2.new(1, -72, 1, 0)
 	title.Position = UDim2.fromOffset(14 + layout.IconSize + 10, 0)
 	title.BackgroundTransparency = 1
-	title.Font = Theme.Get("Font")
+	title.FontFace = Theme.Get("Font")
 	title.Text = tab.Name
 	title.TextSize = Theme.Get("TextSize")
 	title.TextColor3 = Theme.Get("Text")
@@ -175,7 +175,7 @@ function TabPanel.new(tab, window)
 		if key == "TextSize" then
 			title.TextSize = Theme.Get("TextSize")
 		elseif key == "Font" then
-			title.Font = Theme.Get("Font")
+			title.FontFace = Theme.Get("Font")
 		elseif key == "StrokeColor" then
 			divider.BackgroundColor3 = Theme.Get("StrokeColor")
 		elseif key == "Text" or key == "TextMuted" or key == "Accent" then

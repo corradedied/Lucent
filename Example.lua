@@ -2,7 +2,7 @@
 	Lucent example
 
 	Run it from the executor:
-		loadstring(readfile("Lucent/Example.lua"))()
+		loadstring(readfile("lucent/Example.lua"))()
 
 	Lucent:CreateNavigation({...}) builds the core window and returns it: window:CreateTab, window:Hide, window:SetTitle, window.VisibleChanged, and so on.
 ]]
@@ -38,6 +38,7 @@ local window = Lucent:CreateNavigation({
 	ToggleKey = Enum.KeyCode.RightShift, -- or "RightShift", or false to disable the hotkey
 	Visible = true,
 	Blur = true,
+	Quality = "High", -- "High" or "Low": Low turns off the real-time blur, the glass layers, the shadows and the extra search effects
 	BlurSize = 22,
 	RainbowRestoreColor = true, -- a Colorpicker whose rainbow is switched off goes back to its Default color
 	Notifications = {
@@ -46,6 +47,15 @@ local window = Lucent:CreateNavigation({
 		Priority = { Urgent = 0, Warning = 1, Low = 2 }, -- lower = more important
 		CloseMethod = "Button", -- "Button" (a close button) or "Click" (no button, click the notification)
 		OnError = true, -- an Urgent notification when the script or Lucent errors
+	},
+	Search = { -- the global search bar; false disables. Press / or Ctrl+F (always allowed) to jump into it
+		Position = "Window", -- "Window" (docked above all tabs in the core window), "Top" (floating pill), or a Vector2 / UDim2 for a floating bar
+		Placeholder = "Search...",
+		Width = 340,
+		MaxResults = 30,
+		Draggable = true,
+		HighlightDuration = 3.2, -- how many seconds the found option flickers for
+		FocusKey = "Slash", -- or an Enum.KeyCode, or false and Ctrl+F will be used
 	},
 	Theme = {
 		Accent = Color3.fromRGB(104, 196, 255),
@@ -81,7 +91,7 @@ local function row(tab, text, callback, chipText)
 	local button = Instance.new("TextButton")
 	button.Size = UDim2.new(1, 0, 0, 30)
 	button.AutoButtonColor = false
-	button.Font = Theme.Get("Font")
+	button.FontFace = Theme.Get("Font")
 	button.Text = text
 	button.TextSize = 13
 	button.TextColor3 = Theme.Get("Text")
@@ -111,6 +121,8 @@ local function row(tab, text, callback, chipText)
 	button.Activated:Connect(function()
 		callback(button)
 	end)
+	-- Lucent doesn't know about custom-made elements: this adds it to the search bar results (found by its text).
+	window:AddToSearch(button, { Kind = "Button" })
 	return button, chipLabel
 end
 
@@ -118,7 +130,7 @@ local function label(tab, text)
 	local holder = Instance.new("TextLabel")
 	holder.Size = UDim2.new(1, 0, 0, 26)
 	holder.BackgroundTransparency = 1
-	holder.Font = Theme.Get("Font")
+	holder.FontFace = Theme.Get("Font")
 	holder.Text = text
 	holder.TextSize = 12
 	holder.TextColor3 = Theme.Get("TextMuted")
@@ -178,11 +190,13 @@ local accents = cycle({
 })
 local transparencies = cycle({ 0.3, 0.5, 0.7, 0.85 })
 local textSizes = cycle({ 16, 12, 14 })
--- Enum.Font.Montserrat exists in the engine but is hidden from the API dump Luau LSP takes its types from, so the editor
--- reports it as missing. Looking it up by name avoids that (and falls back for clients that really lack it).
-local montserrat = (Enum.Font:FromName("Montserrat") or Enum.Font.GothamMedium) :: Enum.Font
+-- Theme fonts are Font values. Font.fromName("Montserrat") finds one from a font family name.
+local montserrat = Font.fromName("Montserrat")
+local gotham = "rbxasset://fonts/families/GothamSSm.json"
 local fonts = cycle({
-	{ montserrat, montserrat }, { Enum.Font.Code, Enum.Font.Code }, { Enum.Font.GothamMedium, Enum.Font.GothamBold },
+	{ montserrat, montserrat },
+	{ Font.fromEnum(Enum.Font.Code), Font.fromEnum(Enum.Font.Code) },
+	{ Font.new(gotham, Enum.FontWeight.Medium), Font.new(gotham, Enum.FontWeight.Bold) },
 })
 local dims = cycle({ 1, 0.5, 0.72 })
 
@@ -236,6 +250,14 @@ row(menuPage, "Toggle background blur", function(button)
 	blurOn = not blurOn
 	window:SetBlur(blurOn)
 	button.Text = blurOn and "Toggle background blur" or "Toggle background blur (off)"
+end)
+row(menuPage, "Toggle quality (High / Low)", function(button)
+	if Lucent:GetQuality() == "High" then
+		Lucent:SetQuality("Low")
+	else
+		Lucent:SetQuality("High")
+	end
+	button.Text = "Toggle quality (now " .. Lucent:GetQuality() .. ")"
 end)
 row(menuPage, "Cycle blur size", function()
 	window:SetBlurSize(blurSizes())
@@ -724,7 +746,7 @@ local depCode = depBasics:AddInput({ Name = "Secret code", Placeholder = "type: 
 local depKey = depBasics:AddKeyPicker({ Name = "Mode key", Default = "F", Mode = "Toggle" })
 
 local depBox = depBasics:AddDependencyBox({ Dependencies = { { depAuto, true }, { depMode, { "Hard", "Insane" } } } })
-depBox:AddDivider("Auto farm is on and the mode is Hard / Insane")
+depBox:AddDivider({ Text = "Auto farm is on and the mode is Hard / Insane" })
 depBox:AddToggle({ Name = "Farm bosses" })
 local depNested = depBox:AddDependencyBox({ Dependencies = { { depPower, { Min = 50 } } } }) -- boxes nest
 depNested:AddButton({ Text = "Power is 50 or more", Func = function() report("power button") end })
@@ -1004,8 +1026,8 @@ local modeDropdown = elementSettings:AddDropdown({ Name = "Mode", Values = { "Le
 local modeSettings = modeDropdown:AddSettings()
 modeSettings:AddSlider({ Name = "Smoothing", Default = 5, Min = 0, Max = 10 })
 
-local openSettings = elementSettings:AddLabel("A label with settings")
-openSettings:AddSettings():AddLabel("Settings can hold labels too.")
+local openSettings = elementSettings:AddLabel({ Text = "A label with settings" })
+openSettings:AddSettings():AddLabel({ Text = "Settings can hold labels too." })
 
 elementSettings:AddButton({ Text = "Open / close the aimbot settings", Func = function()
 	aimbotSettings:Toggle()

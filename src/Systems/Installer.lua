@@ -1,8 +1,9 @@
 -- Installer: downloads the library into the executor workspace so every later load reads local files instead of
 -- fetching ~35 files over HTTP. init.lua runs it on the first load and again when Lucent's version changes.
 --
---   - manifest.json (repository root) lists every file with its size; the files marked "boot" are the ones the
---     loading UI itself needs, so they're downloaded first
+--   - manifest.json (repository root) lists every file with its size and SHA-256 hash; the files marked "boot" are the ones the
+--     loading UI itself needs, so they're downloaded first. A download whose hash is not the listed one is removed and
+--     tried again, and is never installed (so a corrupted, cut-off or swapped file is never run)
 --   - files download at the same time; the loading UI (Systems/LoadingUI) appears as soon as the boot files
 --     exist locally and shows the percentage (by bytes), the estimated time left and the file being downloaded
 --   - the manifest is written last: a missing or incomplete install is simply installed again
@@ -126,7 +127,15 @@ function Installer.Run(options)
 
 	local queue, totalBytes, bootTotal = {}, 0, 0
 	for _, entry in ipairs(manifest.files) do
-		local item = { path = entry.path, size = math.max(tonumber(entry.size) or 0, 1), boot = entry.boot == true }
+		local item = {
+			path = entry.path,
+			size = math.max(tonumber(entry.size) or 0, 1),
+			sha256 = entry.sha256,
+			boot = entry.boot == true,
+		}
+		if type(item.sha256) ~= "string" or #item.sha256 ~= 64 then
+			error(("Lucent: manifest.json has no checksum for %s"):format(tostring(entry.path)), 0)
+		end
 		table.insert(queue, item)
 		totalBytes += item.size
 		if item.boot then
@@ -134,10 +143,20 @@ function Installer.Run(options)
 		end
 	end
 
+	-- The checksum code comes first: everything after it is checked with it.
+	local integritySource = fetchWithRetries(repoUrl .. "src/Systems/Integrity.lua")
+	local integrityChunk = integritySource and loadstring(integritySource, "=Lucent/Integrity")
+	if not integrityChunk then
+		error("Lucent: could not download src/Systems/Integrity.lua from " .. repoUrl, 0)
+	end
+	local Integrity = integrityChunk()
+
 	-- 2. Download at the same time ----------------------------------------------------------------------------
 	local startedAt = os.clock()
 	local nextIndex, completed, bootDone, doneBytes = 1, 0, 0, 0
-	local current, failure = "", nil
+	local failure = nil
+	local inProgress = {} -- paths currently being downloaded, oldest first
+	local lastDone = "" -- shown for the instant between two files
 
 	local function download(item)
 		local reason = "no response"
@@ -148,6 +167,9 @@ function Installer.Run(options)
 			local body = fetch(repoUrl .. item.path)
 			if body then
 				local valid, why = check(item.path, body)
+				if valid and not Integrity.Matches(body, item.sha256) then
+					valid, why = false, "does not match its checksum in manifest.json"
+				end
 				if valid then
 					local written, err = writeFile(root .. "/" .. item.path, body)
 					if written then
@@ -171,8 +193,13 @@ function Installer.Run(options)
 				return
 			end
 			nextIndex += 1
-			current = item.path
+			table.insert(inProgress, item.path)
 			local ok, why = download(item)
+			local at = table.find(inProgress, item.path)
+			if at then
+				table.remove(inProgress, at)
+			end
+			lastDone = item.path
 			if not ok then
 				failure = { path = item.path, reason = why }
 				return
@@ -215,7 +242,7 @@ function Installer.Run(options)
 		if ui then
 			ui:SetProgress(doneBytes / totalBytes)
 			ui:SetStatus(("%s · %d/%d"):format(label, completed, total))
-			ui:SetFile(current)
+			ui:SetFile(inProgress[1] or lastDone)
 
 			-- Estimate from the average speed so far; recalculated a few times a second and smoothed.
 			local now = os.clock()

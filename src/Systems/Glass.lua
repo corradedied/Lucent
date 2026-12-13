@@ -15,6 +15,7 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
+local Quality = import("Systems/Quality")
 
 local Glass = {}
 Glass.__index = Glass
@@ -96,7 +97,8 @@ function Glass:Refresh(instant)
 	end
 	local fillColor, fillTransparency, rimColor, rimTransparency, sheenTransparency = self:_look()
 
-	if instant then
+	-- On Low quality the state changes don't tweens, and the sheen and rim aren't drawn at all.
+	if instant or Quality.IsLow() then
 		-- set directly: a zero-length tween would still show the default (opaque) fill for a frame
 		local object, rim, sheen = self.Object, self.Rim, self.Sheen
 		object.BackgroundColor3 = fillColor
@@ -255,7 +257,15 @@ function Glass.Apply(object, options)
 	rimGradient.Transparency = RIM
 	rimGradient.Parent = rim
 
-	self:Refresh(true)
+	-- Low quality: the sheen layer and the rim are the extra work of the glass, and are left out.
+	local function applyQuality()
+		local full = not Quality.IsLow()
+		sheen.Visible = full
+		rim.Enabled = full
+		self:Refresh(true)
+	end
+	applyQuality()
+	self._janitor:Add(Quality.Changed:Connect(applyQuality))
 
 	self._janitor:Add(Theme.Changed:Connect(function(key)
 		if key:sub(1, 5) == "Glass" or key == "Accent" or key == "Highlight" then
@@ -314,7 +324,7 @@ function Glass.Chip(parent, text, options)
 	label.Size = UDim2.new(0, 0, 1, 0)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.Font = Theme.Get("FontBold")
+	label.FontFace = Theme.Get("FontBold")
 	label.Text = text
 	label.TextSize = Theme.Get("TextSize") - 3
 	label.TextColor3 = Theme.Get("Text")
@@ -332,7 +342,7 @@ function Glass.Chip(parent, text, options)
 		if key == "Text" then
 			Animation.To(label, "Smooth", { TextColor3 = Theme.Get("Text") })
 		elseif key == "FontBold" then
-			label.Font = Theme.Get("FontBold")
+			label.FontFace = Theme.Get("FontBold")
 		elseif key == "TextSize" then
 			label.TextSize = Theme.Get("TextSize") - 3
 		end

@@ -9,6 +9,7 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Services = import("Systems/Services")
+local Janitor = import("Systems/Janitor")
 
 local UserInputService = Services.UserInputService
 
@@ -19,6 +20,7 @@ local OFFSET = Vector2.new(14, 20)
 local MAX_WIDTH = 240
 
 local frame, label, stroke
+local frameJanitor -- everything that belongs to the current frame: the Theme connection and the frame itself
 local owner, getters = nil, setmetatable({}, { __mode = "k" })
 local token = 0
 
@@ -27,6 +29,12 @@ local function ensure(gui)
 		frame.Parent = gui
 		return
 	end
+	-- The frame is made again after its ScreenGui was destroyed: release the old one first, so its Theme connection
+	-- (w/the old frame and label) don't pile up with every window.
+	if frameJanitor then
+		frameJanitor:Cleanup()
+	end
+	frameJanitor = Janitor.new()
 	frame = Instance.new("CanvasGroup")
 	frame.Name = "Tooltip"
 	frame.AutomaticSize = Enum.AutomaticSize.XY
@@ -39,6 +47,11 @@ local function ensure(gui)
 	frame.Visible = false
 	frame.ZIndex = 2147483000
 	frame.Parent = gui
+	local thisFrame = frame
+	frameJanitor:Add(thisFrame)
+	frameJanitor:Add(function()
+		Animation.CancelIn(thisFrame)
+	end)
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 7)
@@ -50,7 +63,7 @@ local function ensure(gui)
 	label.BackgroundTransparency = 1
 	label.RichText = true
 	label.TextWrapped = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize") - 1
 	label.TextColor3 = Theme.Get("Text")
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -72,14 +85,25 @@ local function ensure(gui)
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = frame
 
-	Theme.Changed:Connect(function(key, value)
+	local thisLabel = label
+	frameJanitor:Add(Theme.Changed:Connect(function(key, value)
 		if key == "Text" then
-			label.TextColor3 = value
+			thisLabel.TextColor3 = value
 		elseif key == "Surface" then
-			frame.BackgroundColor3 = value
+			thisFrame.BackgroundColor3 = value
 		elseif key == "Font" then
-			label.Font = value
+			thisLabel.FontFace = value
 		end
+	end))
+
+	-- If it's ScreenGui was destroyed, free everything now instead of at the next tooltip.
+	local ownJanitor = frameJanitor
+	thisFrame.Destroying:Once(function()
+		if frameJanitor == ownJanitor then
+			frame, label, stroke, frameJanitor, owner = nil, nil, nil, nil, nil
+			token += 1
+		end
+		ownJanitor:Cleanup()
 	end)
 end
 

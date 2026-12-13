@@ -1,6 +1,8 @@
 -- Lucide: the Lucide icon set via Molto (https://molto.pages.dev).
--- It's loader is downloaded once per session (and kept in the cache folder, so a later session still has it when the site cannot be reached),
--- it fetches the sprite sheets Lucent draws the icons from and stores them locally (molto-icons/), so after the first run nothing is downloaded for an icon again.
+-- Molto's loader is downloaded once and cached, fetches the sprite sheets Lucent draws the icons from and stores them locally (molto-icons/).
+--
+-- Nothing from the site runs unless Lucent knows its SHA hash: the loader and the icon list (providers/lucide.lua, which Molto
+-- runs too) are pinned below. A file that does not match is never ran - the icon displays its fallback and a warning with why.
 --
 -- Everything that may yield (the loader, a sprite sheet) happens in Lucide.Load / Lucide.Fetch. Lucide.Get never yields: it looks
 -- at the icons that were fetched already, which is what Icons.Resolve uses to show an icon immediately. Lucide.Prefetch fetches
@@ -8,12 +10,19 @@
 local import = ...
 local Config = import("Systems/Config")
 local Files = import("Assets/Files")
+local Integrity = import("Systems/Integrity")
 
 local Lucide = {}
 
 Lucide.Source = "https://molto.pages.dev/source.lua"
 Lucide.Provider = "lucide"
 Lucide.CacheName = "molto_source.lua"
+Lucide.DataSource = "https://molto.pages.dev/providers/lucide.lua"
+
+-- The Molto files Lucent was made for (SHA-256 hash).
+local LOADER_SHA256 = "1598a38fb0d8ab9bad0ce1a74faf19cfecee347f7099661740e44dbb4e6ea314" -- source.lua
+local DATA_SHA256 = "61dc0a6fb1654d31270e687741d7c862240d5b2a156a8123b2254e784be2ed78" -- providers/lucide.lua
+local DATA_FILE = "molto-icons/lucide-11d446c12405c3dcce9fcea63ca304378f0d002569c5be7431c2e946a896dd2c/data.lua" -- where Molto looks for it
 local RETRY_AFTER = 30 -- seconds before a failed load is tried again
 local LOAD_TIMEOUT = 20 -- seconds an icon waits for a load that another icon started
 
@@ -48,6 +57,9 @@ local function compile(source)
 	if type(loadstring) ~= "function" then
 		return nil, "this executor has no loadstring"
 	end
+	if not Integrity.Matches(source, LOADER_SHA256) then
+		return nil, "the icon loader is not the version Lucent was made for (checksum mismatch), so it was not run"
+	end
 	local chunk, err = loadstring(source, "=Molto")
 	if not chunk then
 		return nil, err
@@ -62,8 +74,17 @@ local function compile(source)
 	return module
 end
 
--- Downloads the loader (or reads the copy of an earlier session). Yields.
+-- Reads the loader kept by an earlier session or downloads it, and only runs it when its checksum is the pinned one. Yields.
 local function fetchModule()
+	-- The loader never changes (Lucent knows its checksum), so a copy kept by an earlier session that still matches is used as it is.
+	local kept = Files.Read(cachePath())
+	if kept then
+		local module = compile(kept)
+		if module then
+			return module
+		end
+	end
+
 	local hasHttp = pcall(function()
 		return game.HttpGet
 	end)
@@ -85,14 +106,30 @@ local function fetchModule()
 	else
 		err = "this executor has no game:HttpGet"
 	end
-	local cached = Files.Read(cachePath())
-	if cached then
-		local module = compile(cached)
-		if module then
-			return module
+	return nil, err or "no loader"
+end
+
+-- Molto runs its icon list as code, from a file in molto-icons/. Put the one Lucent knows there first,
+-- checked, so Molto finds it and never downloads and runs one of its own. The download yields. Returns true, or false with the reason.
+local function seedData()
+	local needed = { isfile = isfile, isfolder = isfolder, makefolder = makefolder, readfile = readfile, writefile = writefile, getcustomasset = getcustomasset }
+	for name, available in pairs(needed) do
+		if typeof(available) ~= "function" then
+			return false, "this executor has no " .. name .. ", which the icons need (Molto would run an unchecked icon list without it)"
 		end
 	end
-	return nil, err or "no loader"
+	local existing = Files.Read(DATA_FILE)
+	if existing and Integrity.Matches(existing, DATA_SHA256) then
+		return true
+	end
+	local body = Files.Fetch(Lucide.DataSource)
+	if type(body) ~= "string" or not Integrity.Matches(body, DATA_SHA256) then
+		return false, "the icon list is not the version Lucent was made for (checksum mismatch or no response), so it was not run"
+	end
+	if not Files.Write(DATA_FILE, body) then
+		return false, "the icon list could not be saved"
+	end
+	return true
 end
 
 -- Remembers that loading failed, so nothing retries (and warns) for a while.
@@ -129,6 +166,10 @@ function Lucide.Load()
 	local ok, module, err = pcall(function()
 		local loaded, fetchError = fetchModule()
 		if loaded then
+			local seeded, seedError = seedData()
+			if not seeded then
+				return nil, seedError
+			end
 			local setOk, setError = pcall(loaded.SetProvider, Lucide.Provider)
 			if not setOk then
 				return nil, tostring(setError)

@@ -31,7 +31,7 @@ local function text(parent, properties)
 	local label = Instance.new("TextLabel")
 	label.BackgroundTransparency = 1
 	label.BorderSizePixel = 0
-	label.Font = properties.Font or Theme.Get("Font")
+	label.FontFace = properties.Font or Theme.Get("Font")
 	label.TextSize = properties.Size or 12
 	label.TextColor3 = properties.Color or Theme.Get("TextMuted")
 	label.TextXAlignment = properties.Align or Enum.TextXAlignment.Left

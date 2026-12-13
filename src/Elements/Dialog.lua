@@ -33,12 +33,11 @@ local Acrylic = import("Systems/Acrylic")
 local Glass = import("Systems/Glass")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
-local Services = import("Systems/Services")
 local Overlay = import("Systems/Overlay")
 local Builder = import("Core/Builder")
 local Icons = import("Assets/Icons")
 
-local TextService = Services.TextService
+local Measure = import("Systems/Measure")
 
 local Dialog = {}
 Dialog.__index = Dialog
@@ -112,10 +111,7 @@ local function report(context, err)
 end
 
 local function textWidth(text, font, size)
-	local ok, bounds = pcall(function()
-		return TextService:GetTextSize(text, size, font, Vector2.new(1000, 100))
-	end)
-	return ok and bounds.X or #text * size * 0.55
+	return Measure.Width(text, font, size)
 end
 
 -- Footer buttons -------------------------------------------------------------------------------------------------------
@@ -154,7 +150,7 @@ function Dialog:_makeButton(entry, animate)
 	label.Name = "Label"
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.Text = entry.Title
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = labelColor(entry.Variant)
@@ -504,6 +500,12 @@ function Dialog:_close(reason, name, instant)
 	self._window:_dialogClosed(self)
 
 	local function finish()
+		if self.Root then
+			Animation.CancelIn(self.Root)
+		end
+		if self._backdrop then
+			Animation.Cancel(self._backdrop)
+		end
 		self._janitor:Cleanup()
 		self.Closed:Fire(reason, name)
 		self.Closed:Destroy()
@@ -684,7 +686,7 @@ function Dialog.new(window, config)
 	title.Size = UDim2.new(1, 0, 0, 0)
 	title.AutomaticSize = Enum.AutomaticSize.Y
 	title.BackgroundTransparency = 1
-	title.Font = Theme.Get("FontBold")
+	title.FontFace = Theme.Get("FontBold")
 	title.Text = self.Title
 	title.TextSize = Theme.Get("TextSize") + 4
 	title.TextColor3 = self._titleColor or Theme.Get("Text")
@@ -700,7 +702,7 @@ function Dialog.new(window, config)
 	description.Size = UDim2.new(1, 0, 0, 0)
 	description.AutomaticSize = Enum.AutomaticSize.Y
 	description.BackgroundTransparency = 1
-	description.Font = Theme.Get("Font")
+	description.FontFace = Theme.Get("Font")
 	description.TextSize = Theme.Get("TextSize")
 	description.TextWrapped = true
 	description.TextXAlignment = Enum.TextXAlignment.Left
@@ -787,9 +789,9 @@ function Dialog.new(window, config)
 				Animation.To(description, "Smooth", { TextColor3 = Theme.Get("Text") })
 			end
 		elseif key == "Font" then
-			description.Font = Theme.Get("Font")
+			description.FontFace = Theme.Get("Font")
 		elseif key == "FontBold" then
-			title.Font = Theme.Get("FontBold")
+			title.FontFace = Theme.Get("FontBold")
 		elseif key == "TextSize" then
 			title.TextSize = Theme.Get("TextSize") + 4
 			description.TextSize = Theme.Get("TextSize")
@@ -808,7 +810,7 @@ function Dialog.new(window, config)
 				entry.Glass:Refresh()
 				Animation.To(entry.Label, "Smooth", { TextColor3 = labelColor(entry.Variant) })
 				if key == "Font" or key == "TextSize" then
-					entry.Label.Font = Theme.Get("Font")
+					entry.Label.FontFace = Theme.Get("Font")
 					entry.Label.TextSize = Theme.Get("TextSize")
 				end
 			end

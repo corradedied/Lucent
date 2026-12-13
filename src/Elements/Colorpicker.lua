@@ -47,7 +47,7 @@ local Tooltip = import("Systems/Tooltip")
 local Overlay = import("Systems/Overlay")
 local Signal = import("Systems/Signal")
 local Textures = import("Assets/Textures")
-local KeyPicker = import("Elements/KeyPicker") -- the swatch shares its badge holder
+local KeyPicker = import("Systems/Lazy")(import, "Elements/KeyPicker") -- the swatch shares its badge holder
 
 local UserInputService = Services.UserInputService
 local RunService = Services.RunService
@@ -799,7 +799,7 @@ function Colorpicker:_ensureMenu()
 		local title = Instance.new("TextLabel")
 		title.Name = "Title"
 		title.BackgroundTransparency = 1
-		title.Font = Theme.Get("FontBold")
+		title.FontFace = Theme.Get("FontBold")
 		title.Text = self.Title
 		title.TextSize = Theme.Get("TextSize") - 1
 		title.TextColor3 = Theme.Get("Text")
@@ -1016,7 +1016,7 @@ function Colorpicker:_ensureMenu()
 	hex.BackgroundTransparency = 1
 	hex.BorderSizePixel = 0
 	hex.ClearTextOnFocus = false
-	hex.Font = Theme.Get("Font")
+	hex.FontFace = Theme.Get("Font")
 	hex.TextSize = Theme.Get("TextSize") - 1
 	hex.TextColor3 = Theme.Get("Text")
 	hex.PlaceholderText = "#HEX or R, G, B"
@@ -1376,9 +1376,9 @@ function Colorpicker.new(host, config)
 			if key == "Surface" then
 				self._backing.BackgroundColor3 = value
 			elseif key == "Font" then
-				self._hex.Font = value
+				self._hex.FontFace = value
 			elseif key == "FontBold" and self._title then
-				self._title.Font = value
+				self._title.FontFace = value
 			elseif key == "TextSize" then
 				self._hex.TextSize = value - 1
 				if self._title then

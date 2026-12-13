@@ -1,10 +1,7 @@
 # Editors
 .vscode/
-.idea/
 .vs/
 cache/
-roadmap (full).md
-roadmap (one).md
 
 # Roblox temporary files
 *.rbxl.lock

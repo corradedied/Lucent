@@ -39,7 +39,7 @@ local Overlay = import("Systems/Overlay")
 
 local UserInputService = Services.UserInputService
 local RunService = Services.RunService
-local TextService = Services.TextService
+local Measure = import("Systems/Measure")
 local Players = Services.Players
 local Teams = Services.Teams
 
@@ -613,10 +613,7 @@ end
 -- The list -------------------------------------------------------------------------------------------------------------
 
 local function textWidth(text, size, font)
-	local ok, bounds = pcall(function()
-		return TextService:GetTextSize(text, size, font, Vector2.new(4000, 100))
-	end)
-	return ok and bounds.X or #text * size * 0.55
+	return Measure.Width(text, font, size)
 end
 
 function Dropdown:_computeNaturalWidth()
@@ -763,7 +760,7 @@ function Dropdown:_bindRow(row, entry)
 		row.Line.BackgroundTransparency = 0.85
 		if entry.Title then
 			row.Title.Visible = true
-			row.Title.Font = font
+			row.Title.FontFace = font
 			row.Title.TextSize = size - 2
 			row.Title.TextColor3 = Theme.Get("TextMuted")
 			row.Title.Text = entry.Title
@@ -800,7 +797,7 @@ function Dropdown:_bindRow(row, entry)
 		row.Icon.Visible, row.Dot.Visible = false, false
 	end
 	row.Label.Visible = true
-	row.Label.Font = font
+	row.Label.FontFace = font
 	row.Label.TextSize = size
 	row.Label.Text = entry.Label
 	row.Label.Position = UDim2.new(0, left, 0.5, 0)
@@ -1081,7 +1078,7 @@ function Dropdown:_ensureMenu()
 		searchBox.PlaceholderText = "Search..."
 		searchBox.PlaceholderColor3 = Theme.Get("TextMuted")
 		searchBox.Text = ""
-		searchBox.Font = Theme.Get("Font")
+		searchBox.FontFace = Theme.Get("Font")
 		searchBox.TextSize = Theme.Get("TextSize")
 		searchBox.TextColor3 = Theme.Get("Text")
 		searchBox.TextXAlignment = Enum.TextXAlignment.Left
@@ -1116,7 +1113,7 @@ function Dropdown:_ensureMenu()
 	empty.Name = "Empty"
 	empty.Size = UDim2.new(1, 0, 0, ROW_H)
 	empty.BackgroundTransparency = 1
-	empty.Font = Theme.Get("Font")
+	empty.FontFace = Theme.Get("Font")
 	empty.TextSize = Theme.Get("TextSize")
 	empty.TextColor3 = Theme.Get("TextMuted")
 	empty.Text = "No results"
@@ -1499,7 +1496,7 @@ function Dropdown.new(parent, config)
 	label.Size = UDim2.new(1, -SIDE * 2, 0, 16)
 	label.BackgroundTransparency = 1
 	label.RichText = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = Theme.Get("Text")
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -1544,7 +1541,7 @@ function Dropdown.new(parent, config)
 	valueLabel.Position = UDim2.fromOffset(8, 0)
 	valueLabel.Size = UDim2.new(1, -34, 1, 0)
 	valueLabel.BackgroundTransparency = 1
-	valueLabel.Font = Theme.Get("Font")
+	valueLabel.FontFace = Theme.Get("Font")
 	valueLabel.TextSize = Theme.Get("TextSize")
 	valueLabel.TextColor3 = Theme.Get("TextMuted")
 	valueLabel.TextXAlignment = Enum.TextXAlignment.Left
@@ -1632,7 +1629,7 @@ function Dropdown.new(parent, config)
 		elseif key == "GlassInsetColor" then
 			Animation.To(field, "Smooth", { BackgroundColor3 = value })
 		elseif key == "Font" then
-			label.Font, valueLabel.Font = value, value
+			label.FontFace, valueLabel.FontFace = value, value
 			self._naturalWidth = nil
 			self._dirty = true
 		elseif key == "TextSize" then

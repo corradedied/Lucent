@@ -6,6 +6,7 @@ local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Services = import("Systems/Services")
 local Janitor = import("Systems/Janitor")
+local Quality = import("Systems/Quality")
 
 local Blur = {}
 Blur.__index = Blur
@@ -48,6 +49,12 @@ function Blur.new(gui, options)
 		end
 	end))
 
+	self._janitor:Add(Quality.Changed:Connect(function()
+		if self.Visible then
+			self:_apply()
+		end
+	end))
+
 	self._janitor:Add(function()
 		if self.Effect then
 			self.Effect:Destroy()
@@ -78,20 +85,24 @@ function Blur:_apply()
 	self._token += 1
 	local token = self._token
 
-	local blurOn = self.Visible and self.Enabled
+	-- Low quality: no blurs
+	local blurOn = self.Visible and self.Enabled and not Quality.IsLow()
 	local size = blurOn and math.clamp(self.Size or Theme.Get("BlurSize"), 0, 56) or 0
 
-	local effect = self:_getEffect()
-	if blurOn then
-		effect.Enabled = true
-	end
-	local tween = Animation.To(effect, blurOn and "BlurIn" or "BlurOut", { Size = size })
-	if not blurOn then
-		tween.Completed:Once(function(state)
-			if state == Enum.PlaybackState.Completed and token == self._token then
-				effect.Enabled = false
-			end
-		end)
+	-- A BlurEffect is only made when it's needed. Never on Low quality, unless one was made before and has to fade out.
+	local effect = (blurOn or self.Effect) and self:_getEffect() or nil
+	if effect then
+		if blurOn then
+			effect.Enabled = true
+		end
+		local tween = Animation.To(effect, blurOn and "BlurIn" or "BlurOut", { Size = size })
+		if not blurOn then
+			tween.Completed:Once(function(state)
+				if state == Enum.PlaybackState.Completed and token == self._token then
+					effect.Enabled = false
+				end
+			end)
+		end
 	end
 
 	local backdrop = self.Backdrop

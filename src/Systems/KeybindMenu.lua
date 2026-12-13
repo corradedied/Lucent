@@ -12,10 +12,9 @@ local Glass = import("Systems/Glass")
 local Draggable = import("Systems/Draggable")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
-local Services = import("Systems/Services")
 local Chevron = import("Core/Chevron")
 
-local TextService = Services.TextService
+local Measure = import("Systems/Measure")
 
 local KeybindMenu = {}
 KeybindMenu.__index = KeybindMenu
@@ -94,7 +93,7 @@ function KeybindMenu.new(gui, window, options)
 	title.Position = UDim2.fromOffset(14, 0)
 	title.Size = UDim2.new(1, -44, 1, 0)
 	title.BackgroundTransparency = 1
-	title.Font = Theme.Get("FontBold")
+	title.FontFace = Theme.Get("FontBold")
 	title.Text = "Keybinds"
 	title.TextSize = Theme.Get("TextSize")
 	title.TextColor3 = Theme.Get("Text")
@@ -156,7 +155,7 @@ function KeybindMenu.new(gui, window, options)
 	empty.Name = "Empty"
 	empty.Size = UDim2.new(1, 0, 0, ROW_H)
 	empty.BackgroundTransparency = 1
-	empty.Font = Theme.Get("Font")
+	empty.FontFace = Theme.Get("Font")
 	empty.Text = "No keybinds"
 	empty.TextSize = Theme.Get("TextSize") - 1
 	empty.TextColor3 = Theme.Get("TextMuted")
@@ -193,7 +192,7 @@ function KeybindMenu.new(gui, window, options)
 		if key == "Text" then
 			Animation.To(title, "Smooth", { TextColor3 = value })
 		elseif key == "FontBold" then
-			title.Font = value
+			title.FontFace = value
 		elseif key == "TextMuted" then
 			self._chevron:SetColor(value)
 			empty.TextColor3 = value
@@ -268,7 +267,7 @@ function KeybindMenu:_entry(index)
 		label.AutomaticSize = Enum.AutomaticSize.X
 		label.Size = UDim2.new(0, 0, 1, 0)
 		label.BackgroundTransparency = 1
-		label.Font = Theme.Get("Font")
+		label.FontFace = Theme.Get("Font")
 		label.TextSize = Theme.Get("TextSize") - 1
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.TextTransparency = 1
@@ -330,7 +329,7 @@ function KeybindMenu:_rebuild()
 				Animation.To(entry.Row, "Smooth", { Size = UDim2.new(1, 0, 0, ROW_H) })
 			end
 			for _, label in ipairs({ entry.Key, entry.Name, entry.Mode }) do
-				label.Font = font
+				label.FontFace = font
 				label.TextSize = size
 			end
 			put(entry.Key, key, fresh)
@@ -345,12 +344,7 @@ function KeybindMenu:_rebuild()
 			Animation.To(entry.Name, FAST, { TextColor3 = nameColor })
 			Animation.To(entry.Mode, FAST, { TextColor3 = muted })
 
-			local ok, bounds = pcall(function()
-				return TextService:GetTextSize(key .. " " .. picker.Name .. " " .. mode, size, font, Vector2.new(1000, 1000))
-			end)
-			if ok then
-				widest = math.max(widest, bounds.X)
-			end
+			widest = math.max(widest, Measure.Width(key .. " " .. picker.Name .. " " .. mode, font, size))
 		end
 	end
 

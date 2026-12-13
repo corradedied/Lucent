@@ -6,6 +6,7 @@ local Theme = import("Systems/Theme")
 local Blur = import("Systems/Blur")
 local Animation = import("Systems/Animation")
 local Shadow = import("Systems/Shadow")
+local Quality = import("Systems/Quality")
 
 local Acrylic = {}
 
@@ -144,12 +145,23 @@ function Acrylic.CreatePanel(parent, properties)
 	root.Parent = parent
 	local shadow = Shadow.new(root)
 
+	-- Low quality: the sheen, tint and specular layers (three frames with gradients per panel) are not drawn.
+	local function applyQuality()
+		local full = not Quality.IsLow()
+		sheen.Visible = full
+		tint.Visible = full
+		specular.Visible = full
+	end
+	applyQuality()
+	local qualityConnection = Quality.Changed:Connect(applyQuality)
+
 	return {
 		Root = root,
 		Stack = stack,
 		Shadow = shadow,
 		Destroy = function()
 			connection:Disconnect()
+			qualityConnection:Disconnect()
 			for _, sync in ipairs(strokeSync) do
 				sync:Disconnect()
 			end

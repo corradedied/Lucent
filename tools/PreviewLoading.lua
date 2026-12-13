@@ -4,13 +4,13 @@
 	throwaway folder (LucentPreview, removed afterwards); every download is slowed down so the panel stays up long
 	enough to look at.
 
-		loadstring(readfile("Lucent/tools/PreviewLoading.lua"))()
-		loadstring(readfile("Lucent/tools/PreviewLoading.lua"))("lucent/new", 0.8) -- folder, seconds per download
+		loadstring(readfile("lucent/tools/PreviewLoading.lua"))()
+		loadstring(readfile("lucent/tools/PreviewLoading.lua"))("lucent/new", 0.8) -- folder, seconds per download
 
 	Edit src/Systems/LoadingUI.lua or src/Systems/Installer.lua, run this, repeat. manifest.json is regenerated first.
 ]]
 local checkout, delay = ...
-checkout = checkout or (type(shared.LucentDev) == "string" and shared.LucentDev) or "Lucent"
+checkout = checkout or (type(shared.LucentDev) == "string" and shared.LucentDev) or "lucent"
 checkout = checkout:gsub("\\", "/")
 delay = delay or 0.45
 
@@ -21,7 +21,8 @@ if isfolder(TARGET) then
 	delfolder(TARGET) -- a clean folder is a first run
 end
 
-local manifest = loadstring(readfile(checkout .. "/tools/Manifest.lua"), "=Lucent/tools/Manifest")(checkout)
+local runManifest = assert(loadstring(readfile(checkout .. "/tools/Manifest.lua"), "=Lucent/tools/Manifest"))
+local manifest = runManifest(checkout)
 local version = game:GetService("HttpService"):JSONDecode(manifest).version
 
 -- The same import as init.lua's, pointed at the throwaway install.

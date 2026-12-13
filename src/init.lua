@@ -28,6 +28,16 @@
 		Theme                   table of Theme keys to apply, e.g. { Accent = Color3.fromRGB(...) }
 		KeybindMenu             show the Keybind Menu from the start (default false)
 		RainbowRestoreColor     a Colorpicker whose rainbow is disabled goes back to its Default color (default false)
+		Quality                 "High" (default) or "Low": Low disables blurs, glass layers, shadows and some effects.
+		Search                  the global search bar (default on)
+			Position      "Window" (positioned at the top of the core window, above the tabs) and "Top" (a floating bar at the
+			              top of the screen)
+			Width         width of the floating bar when Position is "Top" (default 340)
+			Placeholder   the hint in the empty bar
+			MaxResults    how much matches can be listed at once (default 30)
+			Draggable     a floating bar can be dragged (default true)
+			FocusKey      the key that focuses the bar (default "Slash" and Ctrl+F always works)
+			HighlightDuration (seconds the found option stays lit, default 3.2)
 		Notifications           table of notification options (see Elements/Notification):
 			Side          the corner notifications stack in: "TopLeft", "TopRight", "BottomLeft" or "BottomRight" (default "BottomRight")
 			Cap           the most notifications on screen at once; the rest wait in a queue (default 5; 0 = no cap)
@@ -38,13 +48,15 @@
 	Lucent:Notify({ Title = "...", Subtitle = "...", Duration = 5, Priority = "Low" }) shows a notification (see Elements/Notification);
 	Lucent:SetNotifySide(side), :SetNotifyCap(cap) and :SetNotifyCloseMethod(method).
 
+	Lucent:SetQuality("Low" | "High") toggles the heavy effects for every window. GetQuality() returns it.
+
 	There is one navigation window at a time: calling CreateNavigation again replaces the previous one.
 ]]
 
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 local passed = ...
 
-local VERSION = "0.7.5"
+local VERSION = "0.8.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
@@ -149,7 +161,7 @@ local function import(path)
 	return value
 end
 
--- Checks if a local file is a coimplete install of the current version
+-- Checks if a local file is a complete install of the current version
 local function installedManifest()
 	if not isfile(root .. "/manifest.json") then
 		return nil
@@ -177,10 +189,23 @@ elseif hasFiles then
 	local manifest = installedManifest()
 	local current = manifest ~= nil and manifest.version == VERSION
 	if current then
-		for _, file in ipairs(manifest.files) do
-			if not isfile(root .. "/" .. file.path) then
-				current = false
-				break
+		-- Every installed file must be the one the manifest lists before anything is ran.
+		-- Something that is incorrect makes the installer run again, which replaces just the file.
+		local integrityFile = root .. "/src/Systems/Integrity.lua"
+		local chunk = isfile(integrityFile) and loadstring(readfile(integrityFile), "=Lucent/Integrity")
+		local Integrity = chunk and chunk()
+		if not Integrity then
+			current = false
+		else
+			cache["Systems/Integrity"] = { value = Integrity }
+			local hashing = Integrity.IsFast()
+			for _, file in ipairs(manifest.files) do
+				local path = root .. "/" .. file.path
+				local content = isfile(path) and readfile(path) or nil
+				if not content or (file.size and #content ~= file.size) or (hashing and file.sha256 and not Integrity.Matches(content, file.sha256)) then
+					current = false
+					break
+				end
 			end
 		end
 	end
@@ -205,29 +230,33 @@ local Theme = import("Systems/Theme")
 local Notifier = import("Systems/Notifier") -- early, so a module that fails to load can still be reported
 local Animation = import("Systems/Animation")
 local Glass = import("Systems/Glass")
+local Quality = import("Systems/Quality")
 local Icons = import("Assets/Icons")
 local Bundled = import("Assets/Bundled")
 local Window = import("Core/Window")
 local Label = import("Elements/Label")
 local Divider = import("Elements/Divider")
-local Image = import("Elements/Image")
 local Button = import("Elements/Button")
 local Toggle = import("Elements/Toggle")
-local Input = import("Elements/Input")
-local Slider = import("Elements/Slider")
-local Dropdown = import("Elements/Dropdown")
-local KeyPicker = import("Elements/KeyPicker")
-local Colorpicker = import("Elements/Colorpicker")
-local DependencyBox = import("Elements/DependencyBox")
 local KeybindMenu = import("Systems/KeybindMenu")
 local Notification = import("Elements/Notification")
+
+-- The elements a script may never use are loaded the first time something uses them (Systems/Lazy)
+local Lazy = import("Systems/Lazy")
+local Image = Lazy(import, "Elements/Image")
+local Input = Lazy(import, "Elements/Input")
+local Slider = Lazy(import, "Elements/Slider")
+local Dropdown = Lazy(import, "Elements/Dropdown")
+local KeyPicker = Lazy(import, "Elements/KeyPicker")
+local Colorpicker = Lazy(import, "Elements/Colorpicker")
+local DependencyBox = Lazy(import, "Elements/DependencyBox")
 
 -- Every option CreateNavigation understands; anything else is reported as a likely typo.
 local NAVIGATION_OPTIONS = {
 	Title = true, Subtitle = true, Logo = true, LogoSize = true, Position = true, Width = true,
 	Compact = true, Draggable = true, UnlockCursor = true, DragSmoothing = true, ToggleKey = true,
 	Visible = true, Blur = true, BlurSize = true, Theme = true, KeybindMenu = true,
-	RainbowRestoreColor = true, Notifications = true,
+	RainbowRestoreColor = true, Notifications = true, Search = true, Quality = true,
 }
 
 local MOVED_NOTIFY_OPTIONS = { NotifySide = "Side", NotifyCap = "Cap", NotifyPriority = "Priority", NotifyOnError = "OnError" }
@@ -239,7 +268,7 @@ local Lucent = {
 	Animation = Animation,
 	Glass = Glass,
 	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
-	Label = Label, -- Lucent.Label.new(parent, text, wrap, size, visible)
+	Label = Label, -- Lucent.Label.new(parent, config)
 	Dropdown = Dropdown, -- Lucent.Dropdown.new(parent, config)
 	KeyPicker = KeyPicker, -- KeyPicker.new(host, config); toggles, buttons and labels have :AddKeyPicker(config)
 	Colorpicker = Colorpicker, -- Colorpicker.new(host, config); toggles and labels have :AddColorpicker(config)
@@ -251,7 +280,7 @@ local Lucent = {
 	Input = Input, -- Lucent.Input.new(parent, config); tabs/sub-tabs have :AddInput(config)
 	Toggle = Toggle, -- Lucent.Toggle.new(parent, config); tabs/sub-tabs have :AddToggle(config)
 	Button = Button, -- Lucent.Button.new(parent, config); tabs/sub-tabs have :AddButton(config)
-	Divider = Divider, -- Lucent.Divider.new(parent, text, margin, marginTop, marginBottom); tabs also have :AddDivider
+	Divider = Divider, -- Lucent.Divider.new(parent, config); tabs also have :AddDivider
 	Image = Image, -- Lucent.Image.new(parent, config); tabs/sub-tabs and dependency boxes have :AddImage(config)
 	Notification = Notification, -- the class behind Lucent:Notify(config)
 	Notifier = Notifier, -- the queue, the cap, the side and the priorities of the notifications (Systems/Notifier)
@@ -276,6 +305,15 @@ local function arguments(first, ...)
 		return ...
 	end
 	return first, ...
+end
+
+-- "High" (everything, default) or "Low" (no blurs, glass layers, shadows, and simpler effects).
+function Lucent.SetQuality(...)
+	Quality.Set((arguments(...)))
+end
+
+function Lucent.GetQuality()
+	return Quality.Get()
 end
 
 -- Shows a notification and returns it. See Elements/Notification for the settings and the methods.
@@ -351,6 +389,11 @@ function Lucent:CreateNavigation(options)
 	-- Notifications first: what goes wrong while the window is built can already be reported.
 	Notifier.Configure(options.Notifications)
 
+	-- The quality before the window, so it's built the way it's going to look.
+	if options.Quality ~= nil then
+		Quality.Set(options.Quality)
+	end
+
 	for key in pairs(options) do
 		if not NAVIGATION_OPTIONS[key] then
 			local moved = MOVED_NOTIFY_OPTIONS[key]
@@ -425,6 +468,7 @@ function Lucent:Destroy()
 		self.Navigation:Destroy()
 	end
 	Colorpicker.ResetOnRainbowOff = false
+	Quality.Set(Quality.Default)
 	Notifier.Destroy()
 	if carrier and carrier.__LucentWarn == lucentWarn then
 		carrier.__LucentWarn = nil

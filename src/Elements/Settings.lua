@@ -23,7 +23,7 @@ local Overlay = import("Systems/Overlay")
 local Tooltip = import("Systems/Tooltip")
 local Builder = import("Core/Builder")
 local Icons = import("Assets/Icons")
-local KeyPicker = import("Elements/KeyPicker")
+local KeyPicker = import("Systems/Lazy")(import, "Elements/KeyPicker")
 
 local RunService = Services.RunService
 local UserInputService = Services.UserInputService

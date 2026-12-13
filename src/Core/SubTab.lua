@@ -92,7 +92,7 @@ function SubTab.new(tab, config, order)
 	label.Size = UDim2.new(0, 0, 1, 0)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.BackgroundTransparency = 1
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.Text = self.Name
 	label.TextSize = Theme.Get("TextSize") - 1
 	label.TextColor3 = Theme.Get("TextMuted")
@@ -171,7 +171,7 @@ function SubTab.new(tab, config, order)
 		elseif key == "Text" or key == "TextMuted" then
 			self:_applyVisuals()
 		elseif key == "Font" then
-			label.Font = Theme.Get("Font")
+			label.FontFace = Theme.Get("Font")
 		elseif key == "TextSize" then
 			label.TextSize = Theme.Get("TextSize") - 1
 		end

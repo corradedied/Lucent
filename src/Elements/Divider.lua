@@ -140,12 +140,13 @@ local function newLine(parent, name, order, fade, glint, flip)
 	}
 end
 
-function Divider.new(parent, text, margin, marginTop, marginBottom)
-	if type(text) == "table" then
-		local config = text
-		text, margin, marginTop, marginBottom = config.Text, config.Margin, config.MarginTop, config.MarginBottom
-	end
+function Divider.new(parent, config)
 	assert(typeof(parent) == "Instance", "Lucent: Divider.new expects the Instance to parent the divider to")
+	if config == nil then
+		config = {}
+	end
+	assert(type(config) == "table", "Lucent: Divider.new expects a settings table, like { Text = \"...\", Margin = 6 }")
+	local text, margin, marginTop, marginBottom = config.Text, config.Margin, config.MarginTop, config.MarginBottom
 
 	local base = toMargin(margin, "margin") or 0
 	local top = toMargin(marginTop, "marginTop") or base
@@ -207,7 +208,7 @@ function Divider.new(parent, text, margin, marginTop, marginBottom)
 		label.BackgroundTransparency = 1
 		label.BorderSizePixel = 0
 		label.RichText = true
-		label.Font = Theme.Get("Font")
+		label.FontFace = Theme.Get("Font")
 		label.Text = self.Text
 		label.TextSize = Theme.Get("TextSize") - 2
 		label.TextColor3 = Theme.Get("TextMuted")
@@ -256,7 +257,7 @@ function Divider.new(parent, text, margin, marginTop, marginBottom)
 			end
 		elseif key == "Font" then
 			if self._label then
-				self._label.Font = value
+				self._label.FontFace = value
 			end
 		elseif key == "TextSize" then
 			if self._label then

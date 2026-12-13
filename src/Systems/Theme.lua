@@ -30,8 +30,8 @@ local values = {
 	GlassInsetColor = Color3.fromRGB(0, 0, 0), -- darker wells: chips, keybind badges
 	GlassInsetTransparency = 0.5,
 	TextSize = 14,
-	Font = Enum.Font.GothamMedium,
-	FontBold = Enum.Font.GothamBold,
+	Font = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium),
+	FontBold = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
 	BlurSize = 20, -- background blur strength while the menu is open (0-56)
 	BackdropColor = Color3.fromRGB(5, 7, 12), -- tint laid over the game while the menu is open
 	BackdropTransparency = 0.72, -- 1 disables the tint
@@ -68,7 +68,21 @@ function Theme.Get(key)
 	return values[key]
 end
 
+-- Font and FontBold are Font values (the FontFace type). An Enum.Font is still accepted and converted.
+local FONT_KEYS = { Font = true, FontBold = true }
+
+local function toFont(key, value)
+	if typeof(value) == "EnumItem" and value.EnumType == Enum.Font then
+		return Font.fromEnum(value :: any)
+	end
+	assert(typeof(value) == "Font", ("Lucent: Theme %s must be a Font (Font.new(...) or Font.fromEnum(...)), got %s"):format(key, typeof(value)))
+	return value
+end
+
 function Theme.Set(key, value)
+	if FONT_KEYS[key] then
+		value = toFont(key, value)
+	end
 	if values[key] == value then
 		return
 	end

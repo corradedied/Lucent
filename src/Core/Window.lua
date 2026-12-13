@@ -11,10 +11,11 @@ local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Services = import("Systems/Services")
 local Overlay = import("Systems/Overlay")
+local Search = import("Systems/Search")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
 local Tab = import("Core/Tab")
-local Dialog = import("Elements/Dialog")
+local Dialog = import("Systems/Lazy")(import, "Elements/Dialog")
 
 local Window = {}
 Window.__index = Window
@@ -35,10 +36,11 @@ local function toKeyCode(key)
 		local ok, found = pcall(function()
 			return Enum.KeyCode[key]
 		end)
-		if ok then
+		if ok and found then
 			return found
 		end
 	end
+	warn(("Lucent: %q is not a key (use an Enum.KeyCode or its name, like \"RightShift\", or false for no hotkey), using RightShift instead"):format(tostring(key)))
 	return DEFAULT_TOGGLE_KEY
 end
 
@@ -56,6 +58,8 @@ end
 --   ToggleKey              Enum.KeyCode or its name; false disables the hotkey (default RightShift)
 --   Visible                default true
 --   Blur, BlurSize         animated background blur while open (default true / Theme "BlurSize")
+--   Search                 the global search bar, window.Search (default on; false disables; a table configures it,
+--                          see Systems/Search: Position, Width, Placeholder, MaxResults, Draggable, FocusKey...)
 function Window.new(gui, config)
 	config = config or {}
 	local self = setmetatable({}, Window)
@@ -75,6 +79,7 @@ function Window.new(gui, config)
 	self._order = 0
 	self._z = 2
 	self._janitor = Janitor.new()
+	self._janitor:Add(gui)
 	self._visible = false
 	self._collapsed = false
 	self._compact = config.Compact == true
@@ -136,7 +141,7 @@ function Window.new(gui, config)
 	title.Name = "Title"
 	title.Size = UDim2.new(1, 0, 0, layout.TitleSize + 3)
 	title.BackgroundTransparency = 1
-	title.Font = Theme.Get("FontBold")
+	title.FontFace = Theme.Get("FontBold")
 	title.TextSize = layout.TitleSize
 	title.TextColor3 = Theme.Get("Text")
 	title.TextXAlignment = Enum.TextXAlignment.Left
@@ -149,7 +154,7 @@ function Window.new(gui, config)
 	subtitle.Name = "Subtitle"
 	subtitle.Size = UDim2.new(1, 0, 0, layout.SubtitleSize + 3)
 	subtitle.BackgroundTransparency = 1
-	subtitle.Font = Theme.Get("Font")
+	subtitle.FontFace = Theme.Get("Font")
 	subtitle.TextSize = layout.SubtitleSize
 	subtitle.TextColor3 = Theme.Get("TextMuted")
 	subtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -211,6 +216,12 @@ function Window.new(gui, config)
 		end
 	end))
 
+	-- The search bar is the first row of the list, so the tab rows are under it.
+	if config.Search ~= false then
+		self.Search = Search.new(self, config.Search)
+		self._janitor:Add(self.Search)
+	end
+
 	self:SetTitle(self._title, false)
 	self:SetSubtitle(self._subtitle, false)
 	self:SetLogo(self._logoSource, nil, false)
@@ -247,9 +258,9 @@ function Window.new(gui, config)
 		elseif key == "TextMuted" then
 			Animation.To(subtitle, "Smooth", { TextColor3 = Theme.Get("TextMuted") })
 		elseif key == "FontBold" then
-			title.Font = Theme.Get("FontBold")
+			title.FontFace = Theme.Get("FontBold")
 		elseif key == "Font" then
-			subtitle.Font = Theme.Get("Font")
+			subtitle.FontFace = Theme.Get("Font")
 		elseif key == "StrokeColor" then
 			divider.BackgroundColor3 = Theme.Get("StrokeColor")
 		elseif key == "DividerTransparency" and not self._collapsed then
@@ -630,6 +641,14 @@ function Window:GetToggleKey()
 	return self._toggleKey
 end
 
+-- Makes a custom-made row (a GuiObject in a tab's content) findable in the search bar. See Search:Add.
+function Window:AddToSearch(instance, config)
+	if not self.Search then
+		return nil
+	end
+	return self.Search:Add(instance, config)
+end
+
 -- Turns the background blur on/off; optionally overrides its strength for this window.
 function Window:SetBlur(enabled, size)
 	self.Blur:SetEnabled(enabled)
@@ -749,6 +768,7 @@ function Window:Destroy()
 	self.CollapsedChanged:Destroy()
 	self.CompactChanged:Destroy()
 	self._fadeToken += 1
+	Animation.CancelIn(self.Gui)
 	self._janitor:Cleanup()
 end
 

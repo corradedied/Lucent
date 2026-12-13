@@ -387,7 +387,7 @@ function Input.new(parent, config, row)
 	cell.Parent = row.Root
 	self.Cell = cell
 
-	-- Fade: fades the input as one piece; larger than the cell so glass rims are not cut off.
+	-- Fade: fades the input as a whole; larger than the cell so glass rims are not cut off.
 	local fade = Instance.new("CanvasGroup")
 	fade.Name = "Fade"
 	fade.Position = UDim2.fromOffset(-bleedX, -bleedY)
@@ -421,7 +421,7 @@ function Input.new(parent, config, row)
 	label.Size = UDim2.new(1, -4, 0, NAME_HEIGHT - 2)
 	label.BackgroundTransparency = 1
 	label.RichText = true
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.TextSize = Theme.Get("TextSize") - 1
 	label.TextColor3 = Theme.Get("TextMuted")
 	label.TextXAlignment = Enum.TextXAlignment.Left
@@ -464,7 +464,7 @@ function Input.new(parent, config, row)
 	textBox.TextWrapped = false
 	textBox.ClipsDescendants = true
 	textBox.RichText = false
-	textBox.Font = Theme.Get("Font")
+	textBox.FontFace = Theme.Get("Font")
 	textBox.TextSize = Theme.Get("TextSize")
 	textBox.TextColor3 = Theme.Get("Text")
 	textBox.PlaceholderText = self.Placeholder
@@ -549,8 +549,8 @@ function Input.new(parent, config, row)
 				end
 			end
 		elseif key == "Font" then
-			label.Font = value
-			textBox.Font = value
+			label.FontFace = value
+			textBox.FontFace = value
 		elseif key == "TextSize" then
 			label.TextSize = value - 1
 			textBox.TextSize = value

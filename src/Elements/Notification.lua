@@ -412,7 +412,7 @@ function Notification:_show()
 	title.TextWrapped = true
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	title.TextYAlignment = Enum.TextYAlignment.Center
-	title.Font = Theme.Get("FontBold")
+	title.FontFace = Theme.Get("FontBold")
 	title.TextSize = Theme.Get("TextSize")
 	title.TextColor3 = self:_titleColor()
 	title.Text = self.Title
@@ -435,7 +435,7 @@ function Notification:_show()
 	subtitle.TextWrapped = true
 	subtitle.TextXAlignment = Enum.TextXAlignment.Left
 	subtitle.TextYAlignment = Enum.TextYAlignment.Top
-	subtitle.Font = Theme.Get("Font")
+	subtitle.FontFace = Theme.Get("Font")
 	subtitle.TextSize = Theme.Get("TextSize") - 1
 	subtitle.TextColor3 = self:_subtitleColor()
 	subtitle.Text = self.Subtitle
@@ -474,7 +474,7 @@ function Notification:_show()
 			label.BackgroundTransparency = 1
 			label.BorderSizePixel = 0
 			label.TextXAlignment = alignment
-			label.Font = font
+			label.FontFace = font
 			label.TextSize = math.max(Theme.Get("TextSize") - 4, 9)
 			label.TextTruncate = Enum.TextTruncate.AtEnd
 			label.Parent = meta
@@ -542,9 +542,9 @@ function Notification:_show()
 				Animation.To(self._source, "Smooth", { TextColor3 = value })
 			end
 		elseif key == "Font" then
-			subtitle.Font = value
+			subtitle.FontFace = value
 		elseif key == "FontBold" then
-			title.Font = value
+			title.FontFace = value
 		elseif key == "TextSize" then
 			title.TextSize = value
 			subtitle.TextSize = value - 1
@@ -562,7 +562,7 @@ function Notification:_show()
 			return
 		end
 		label.TextTransparency = 1
-		task.delay(0.12 + step * REVEAL_STEP, function()
+		janitor:Delay(0.12 + step * REVEAL_STEP, function()
 			-- a text change in the meantime brings the label back
 			if not self.Closed and label.Parent and self._tokens[label] == nil then
 				Animation.To(label, "Smooth", { TextTransparency = transparency })
@@ -700,6 +700,7 @@ function Notification:_close(reason, animate)
 	end
 
 	local function finish()
+		Animation.CancelIn(slot)
 		self._janitor:Cleanup()
 		if self._panel then
 			self._panel.Destroy()

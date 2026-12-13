@@ -66,7 +66,7 @@ function TabButton.new(tab, parent)
 	label.Size = UDim2.new(1, -72, 1, 0)
 	label.Position = UDim2.fromOffset(14 + layout.IconSize + 10, 0)
 	label.BackgroundTransparency = 1
-	label.Font = Theme.Get("Font")
+	label.FontFace = Theme.Get("Font")
 	label.Text = tab.Name
 	label.TextSize = Theme.Get("TextSize")
 	label.TextColor3 = Theme.Get("Text")
@@ -138,7 +138,7 @@ function TabButton.new(tab, parent)
 		elseif key == "TextSize" then
 			label.TextSize = Theme.Get("TextSize")
 		elseif key == "Font" then
-			label.Font = Theme.Get("Font")
+			label.FontFace = Theme.Get("Font")
 		end
 	end))
 
