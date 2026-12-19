@@ -1035,7 +1035,7 @@ end })
 
 -- Images: Tab:AddImage({}) ---------------------------------------------------------------------------------------------
 local logo = images:AddImage({
-	Image = "http://www.roblox.com/asset/?id=135666356081915",
+	Image = "91379394635182",
 	Transparency = 0,
 	TintColor = Color3.new(1, 1, 1),
 	RectOffset = Vector2.zero, -- the part of the picture that is shown: zero size = all of it
@@ -1051,7 +1051,7 @@ images:AddDivider({ Text = "Methods", Margin = 6 })
 images:AddButton({
 	Text = "SetImage (another asset)",
 	Func = function()
-		logo:SetImage(logo.Image:find("135666356081915") and 4155801252 or "http://www.roblox.com/asset/?id=135666356081915")
+		logo:SetImage(logo.Image:find("91379394635182") and 4155801252 or "http://www.roblox.com/asset/?id=91379394635182")
 	end,
 })
 images:AddSlider({

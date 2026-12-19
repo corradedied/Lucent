@@ -54,7 +54,6 @@
 ]]
 
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
-local passed = ...
 
 local VERSION = "0.8.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
@@ -69,14 +68,6 @@ if type(env.Lucent) == "table" and type(env.Lucent.Destroy) == "function" then
 end
 
 -- The library installs itself
-if type(passed) == "table" or env.LucentConfig ~= nil then
-	warn(
-		"Lucent: loader options and getgenv().LucentConfig are no longer used - Lucent installs itself into the "
-			.. INSTALL_ROOT
-			.. " folder and loads from there. To load a repository checkout while developing, set shared.LucentDev."
-	)
-end
-
 local dev = typeof(shared) == "table" and shared.LucentDev or nil
 if dev == false then
 	dev = nil

@@ -1,8 +1,8 @@
 -- Image: a static picture for a tab or panel, with optional tinting, cropping and sizing. For player thumbnails, game icons,
 -- rbxassetid images, branding, etc...
 --
---	local image = Image.new(tab:GetContainer(), { Image = "rbxassetid://135666356081915", Height = 160 })
---	-- or, from a tab / sub-tab: tab:AddImage({ Image = "rbxassetid://135666356081915", Height = 160 })
+--	local image = Image.new(tab:GetContainer(), { Image = "rbxassetid://91379394635182", Height = 160 })
+--	-- or, from a tab / sub-tab: tab:AddImage({ Image = "rbxassetid://91379394635182", Height = 160 })
 --
 -- Config:
 --	Image                   an asset id (12345 or "12345"), an "rbxassetid://" / "http://www.roblox.com/asset/?id=" link, or the path
