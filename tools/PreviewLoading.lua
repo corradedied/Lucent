@@ -1,7 +1,7 @@
 --[[
 	tools/PreviewLoading.lua - shows the loading panel exactly as a user sees it on their first run, without GitHub and
 	without touching your real Lucent files. The real installer runs against your local Lucent files and installs into a
-	throwaway folder (LucentPreview, removed afterwards); every download is slowed down so the panel stays up long
+	throwaway folder (LucentPreview, removed afterward); every download is slowed down so the panel stays up long
 	enough to look at.
 
 		loadstring(readfile("lucent/tools/PreviewLoading.lua"))()

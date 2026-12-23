@@ -207,7 +207,7 @@ function LoadingUI.new(options)
 	return self
 end
 
--- fraction: 0..1. The bar and the number animate towards it.
+-- fraction: 0..1. The bar and the number animate toward it.
 function LoadingUI:SetProgress(fraction)
 	if self._destroyed then
 		return

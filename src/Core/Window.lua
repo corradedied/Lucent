@@ -84,7 +84,7 @@ function Window.new(gui, config)
 	self._collapsed = false
 	self._compact = config.Compact == true
 	self._width = config.Width or layout.PanelWidth -- the width used while not compact
-	self._bodyGoal = 0 -- the height the body is currently tweening towards
+	self._bodyGoal = 0 -- the height the body is currently tweening toward
 	self._fadeToken = 0
 	self._title = config.Title or "Lucent"
 	self._subtitle = config.Subtitle

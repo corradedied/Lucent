@@ -185,9 +185,9 @@ function Tab:RemoveSubTab(target)
 
 	if wasSelected then
 		self._subTab = nil
-		local neighbour = self.SubTabs[math.min(index, #self.SubTabs)]
-		if neighbour then
-			self:SelectSubTab(neighbour)
+		local neighbor = self.SubTabs[math.min(index, #self.SubTabs)]
+		if neighbor then
+			self:SelectSubTab(neighbor)
 		end
 	end
 	if #self.SubTabs == 0 then

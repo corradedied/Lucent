@@ -3,7 +3,7 @@
 --   local query = Fuzzy.Compile("aim bot")            -- split into tokens, nil when empty
 --   local text = Fuzzy.Prepare("Silent <b>Aim</b>")    -- strips rich text, finds the words
 --   local score, marks = Fuzzy.Score(query, { Name = text, Path = Fuzzy.Prepare("Combat Aimbot") })
---   Fuzzy.Highlight(text, marks, "68C4FF")             -- the name as rich text with the matches emphasised
+--   Fuzzy.Highlight(text, marks, "68C4FF")             -- the name as rich text with the matches emphasized
 --
 -- Every token of the query must match somewhere (the name, the tab/sub-tab it's in, its keywords). A token matches as:
 --   the whole text > the start of the text > the start of a word > anywhere > its letters in order ("abot" in "Aimbot")
@@ -178,7 +178,7 @@ function Fuzzy.Token(token, prepared)
 				end
 			end
 			if index > size then
-				-- search backwards from the last letter: the tightest window that still contains every letter
+				-- search backward from the last letter: the tightest window that still contains every letter
 				local tight, back, position = {}, size, found[size]
 				while back >= 1 do
 					if lower[position] == token[back] then

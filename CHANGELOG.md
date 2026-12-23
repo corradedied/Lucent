@@ -12,6 +12,23 @@ Every version has up to three sections: what is **New**, what **Changed**, and w
 
 A line that goes on for more than one row starts every row with the same symbol.
 
+## 0.8.1
+
+*2026-12-22. Fixes fresh installs, and US English throughout.*
+
+### Changed
+
+```diff
+! US English spelling in comments, code, and docs (for example: neighbor, toward, canceling). Roblox's own names, such as hEnum.PlaybackState.Cancelled, are unchanged.
+```
+
+### Fixed or removed
+
+```diff
+- Installer: a fresh install stopped with "manifest.json has no checksum for src/Assets/Bundled.lua". tools/Manifest.lua had stopped
+-   writing checksums, so it now writes a "sha256" for every file again, and manifest.json has been regenerated.
+```
+
 ## 0.8.0
 
 *2026-12-12. A global search bar, improved startup, and Lucent file validation.*
@@ -218,7 +235,7 @@ A line that goes on for more than one row starts every row with the same symbol.
 + Label, the first component (src/Elements/Label.lua). RichText is on by default, so every label supports markup such as <b>, <i> and <font color="...">.
 +   Label.new(parent, text, wrap, size, visible): text defaults to nil, wrap to true, size to 14 and visible to true.
 +   Methods: SetText, SetSize, SetWrap, SetVisible and Destroy; the first four animate by default (pass false as the last argument to snap).
-+   SetWrap(wrap, animate): turning wrapping off types the text backwards, deleting the characters that no longer fit one line while the label shrinks, then cuts the
++   SetWrap(wrap, animate): turning wrapping off types the text backward, deleting the characters that no longer fit one line while the label shrinks, then cuts the
 +   line off with "..."; turning it on types them back in while the label grows.
 + Tab:AddLabel and SubTab:AddLabel add a label to a tab (every page) or to one sub-tab page, and Lucent.Label exposes the class.
 + Example.lua: a "Labels" tab that shows RichText, SetText, SetSize, SetWrap, SetVisible and Destroy.

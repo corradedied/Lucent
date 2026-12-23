@@ -244,7 +244,7 @@ function Label:_measureWrap()
 	}
 end
 
--- Plays the typing animation towards wrap (self.Wrapped is already set to it). any later
+-- Plays the typing animation toward wrap (self.Wrapped is already set to it). any later
 -- SetWrap / SetText / SetSize / Destroy bumps the token and the thread stops right away.
 function Label:_playWrap(wrap)
 	local root = self.Root
@@ -313,7 +313,7 @@ function Label:_playWrap(wrap)
 	Animation.Snap(root, { Size = UDim2.new(1, 0, 0, startHeight) })
 
 	if not wrap then
-		-- Wrapping off: delete backwards through the wrapped lines, then cut the line off with "...".
+		-- Wrapping off: delete backward through the wrapped lines, then cut the line off with "...".
 		applyWrap(root, true)
 		if not run(info.total, anchor, true) then
 			return
@@ -339,7 +339,7 @@ end
 
 -- Turns wrapping on or off (nil = on, like the constructor). With wrapping off the text stays on one line and is
 -- cut off with "..."; the label's height follows, so the elements below it move with it.
--- Animated by default: the characters that do not fit are deleted backwards (off) or typed back in (on) while the
+-- Animated by default: the characters that do not fit are deleted backward (off) or typed back in (on) while the
 -- label shrinks or grows. Pass false as the second argument to snap instead.
 function Label:SetWrap(wrap, animate)
 	if self._destroyed then

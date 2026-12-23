@@ -5,7 +5,7 @@
 	rewrites the file when something changed. Commit manifest.json together with your changes. To run it by hand
 	(requires listfiles, readfile, writefile):
 
-		loadstring(readfile("Lucent/tools/Manifest.lua"))("Lucent")
+		loadstring(readfile("lucent/tools/Manifest.lua"))("lucent")
 
 	What goes in:
 	  - every .lua file under src/
@@ -14,7 +14,9 @@
 	  - "boot": true on the files the loading panel itself is made of (Systems/LoadingUI and everything it imports,
 	    plus the images those use). They're downloaded first so the panel can appear as early as possible.
 
-	"size" is the size in bytes. The installer only uses it to calculate the progress bar.
+	"size" is the size in bytes and "sha256" the SHA-256 of the file (Systems/Integrity), both of the file as it is in the repository (LF line
+	endings). The installer checks every download against its hash and init.lua checks the installed files before running them; the size
+	is also used for the progress bar.
 	The "version" comes from VERSION in src/init.lua.
 
 	Returns the manifest text.
@@ -26,6 +28,8 @@ root = root:gsub("/+$", "")
 local function lf(text)
 	return (text:gsub("\r\n", "\n"))
 end
+
+local Integrity = assert(loadstring(readfile(root .. "/src/Systems/Integrity.lua"), "=Lucent/Integrity"))()
 
 -- Every .lua file below folder, as paths relative to the checkout ("src/Core/Window.lua").
 local function walk(folder, relative, found)
@@ -59,7 +63,14 @@ for _, path in ipairs(paths) do
 		images[image] = true
 		assetNames[image] = true
 	end
-	modules[path:match("^src/(.+)%.lua$")] = { path = path, size = #lf(text), imports = imports, images = images }
+	local normalized = lf(text)
+	modules[path:match("^src/(.+)%.lua$")] = {
+		path = path,
+		size = #normalized,
+		sha256 = Integrity.Sha256(normalized),
+		imports = imports,
+		images = images,
+	}
 end
 
 -- The boot set: what the installer and the loading panel need before they can show anything.
@@ -81,8 +92,8 @@ visit("Systems/Config") -- the installer sets it before the panel exists
 visit("Systems/LoadingUI")
 
 local bootFiles, otherFiles = {}, {}
-local function add(list, path, size, isBoot)
-	table.insert(list, { path = path, size = size, boot = isBoot })
+local function add(list, path, size, sha256, isBoot)
+	table.insert(list, { path = path, size = size, sha256 = sha256, boot = isBoot })
 end
 
 local names = {}
@@ -92,7 +103,7 @@ end
 table.sort(names)
 for _, name in ipairs(names) do
 	local module = modules[name]
-	add(boot[name] and bootFiles or otherFiles, module.path, module.size, boot[name] == true)
+	add(boot[name] and bootFiles or otherFiles, module.path, module.size, module.sha256, boot[name] == true)
 end
 
 local images = {}
@@ -103,7 +114,8 @@ table.sort(images)
 for _, image in ipairs(images) do
 	local path = "assets/" .. image
 	if isfile(root .. "/" .. path) then
-		add(bootImages[image] and bootFiles or otherFiles, path, #readfile(root .. "/" .. path), bootImages[image] == true)
+		local bytes = readfile(root .. "/" .. path)
+		add(bootImages[image] and bootFiles or otherFiles, path, #bytes, Integrity.Sha256(bytes), bootImages[image] == true)
 	else
 		warn(("tools/Manifest: %s is used by a module but %s/%s doesn't exist"):format(image, root, path))
 	end
@@ -120,9 +132,10 @@ end
 for index, file in ipairs(all) do
 	table.insert(
 		lines,
-		('\t\t{ "path": "%s", "size": %d%s }%s'):format(
+		('\t\t{ "path": "%s", "size": %d, "sha256": "%s"%s }%s'):format(
 			file.path,
 			file.size,
+			file.sha256,
 			file.boot and ', "boot": true' or "",
 			index < #all and "," or ""
 		)
