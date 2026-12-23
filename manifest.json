@@ -1,5 +1,5 @@
 {
-	"version": "0.8.1",
+	"version": "0.8.2",
 	"files": [
 		{ "path": "src/Assets/Bundled.lua", "size": 1345, "sha256": "86b01af1902d94440077c84edde99deca7985bec03557defde5de725d77b2514", "boot": true },
 		{ "path": "src/Assets/Files.lua", "size": 4687, "sha256": "fbb67bf9ecdd69419fa23b2e88716f51cfc58f46a18da5acf1c502367b2133ed", "boot": true },
