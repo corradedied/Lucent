@@ -1,5 +1,5 @@
 {
-	"version": "0.8.2",
+	"version": "0.8.3",
 	"files": [
 		{ "path": "src/Assets/Bundled.lua", "size": 1345, "sha256": "86b01af1902d94440077c84edde99deca7985bec03557defde5de725d77b2514", "boot": true },
 		{ "path": "src/Assets/Files.lua", "size": 4687, "sha256": "fbb67bf9ecdd69419fa23b2e88716f51cfc58f46a18da5acf1c502367b2133ed", "boot": true },
@@ -55,7 +55,7 @@
 		{ "path": "src/Systems/Search.lua", "size": 59206, "sha256": "bc5db237b4a9359e9d2b96e8bf96be90e339dd57c9ec49dd14d2c067ab4f5d62" },
 		{ "path": "src/Systems/Spotlight.lua", "size": 9606, "sha256": "4dbbad8a440ece0b14408fd10455bc1c5e4e029a7eaacc08abbd1d8de0f82c32" },
 		{ "path": "src/Systems/Tooltip.lua", "size": 6359, "sha256": "c2e75806c613642f6882bb7a0520ed509e9de3c64c06cf6835944fdca9e3ee2f" },
-		{ "path": "src/init.lua", "size": 18951, "sha256": "b380c704c0652289d420e685ab445907acb80bd11e9caff4aa3ab02c02531faf" },
+		{ "path": "src/init.lua", "size": 18951, "sha256": "53e605fe7ced4a8de92efd25554f6e35b043c792d7f3879ecd569bd1c90c15c0" },
 		{ "path": "assets/lucent_transparency.png", "size": 163, "sha256": "32195d995f08a9a729b1de3982f33ce37052b64748d9462146f082ffb4233cf9" }
 	]
 }

@@ -12,14 +12,37 @@ Every version has up to three sections: what is **New**, what **Changed**, and w
 
 A line that goes on for more than one row starts every row with the same symbol.
 
-## 0.8.1
+## 0.8.3
 
-*2026-12-22. Fixes fresh installs, and US English throughout.*
+*2026-12-23. Fixes installs and credits the projects that inspired Lucent.*
+
+### New
+
+```diff
++ Docs: the README and the wiki have an Inspirations section that credits the projects and ideas behind Lucent, and explains how Lucent follows the Rule of Modularity.
+```
 
 ### Changed
 
 ```diff
-! US English spelling in comments, code, and docs (for example: neighbor, toward, canceling). Roblox's own names, such as hEnum.PlaybackState.Cancelled, are unchanged.
+! Refactored the changelog to account for the details of v0.8.1 only being available on GitHub, and not documentated in the changelogs, resulting in version numbers being off by 0.0.1.
+```
+
+### Fixed or removed
+
+```diff
+- Installer: installing/updating failed with "src/init.lua does not match its checksum in manifest.json". The version was raised in
+-   src/init.lua for 0.8.2 without regenerating manifest.json, so its checksum was out of date.
+```
+
+## 0.8.2
+
+*2026-12-23. Fixes fresh installs and US English throughout.*
+
+### Changed
+
+```diff
+! US English spelling in comments, code, and docs (for example: neighbor, toward, canceling). Roblox's own names, such as Enum.PlaybackState.Cancelled, are unchanged.
 ```
 
 ### Fixed or removed
@@ -27,6 +50,33 @@ A line that goes on for more than one row starts every row with the same symbol.
 ```diff
 - Installer: a fresh install stopped with "manifest.json has no checksum for src/Assets/Bundled.lua". tools/Manifest.lua had stopped
 -   writing checksums, so it now writes a "sha256" for every file again, and manifest.json has been regenerated.
+```
+
+## 0.8.1
+
+*2026-12-19. New example images and documentation for every element.*
+
+### New
+
+```diff
++ Docs: wiki pages for 14 elements: Button, Colorpicker, Dependency Box, Dialog, Divider, Dropdown, Image, Input, KeyPicker, Notification, Search, Settings, Slider, and Toggle.
++ Docs: a Performance and Quality page that covers the quality modes, with measured benchmarks.
++ Docs: new screenshots and GIFs.
+```
+
+### Changed
+
+```diff
+! Example.lua: the AddImage examples and two comments in src/Elements/Image.lua no longer use the example image from Obsidian's docs (135666356081915 is now 91379394635182).
+! manifest.json has the new file sizes.
+! Docs: the wording of every wiki page was refactored to be friendlier and easier to read.
+```
+
+### Fixed or removed
+
+```diff
+- The warning about the old loader options and getgenv().LucentConfig is gone. Lucent:CreateNavigation and its options table replaced them.
+- Docs: the Roadmap and Release History wiki pages. This changelog covers the release history.
 ```
 
 ## 0.8.0
