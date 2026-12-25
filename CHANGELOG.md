@@ -12,6 +12,32 @@ Every version has up to three sections: what is **New**, what **Changed**, and w
 
 A line that goes on for more than one row starts every row with the same symbol.
 
+## 0.9.0
+
+*2026-12-25. Real backdrop blur, particles, and depth with Roblox's native UIBlur, ParticleEmitter2D, and UIShadow.*
+
+### New
+
+```diff
++ Blur: the window, the tab panels, the Keybind Menu and the background of a dialog have a UIBlur. Lucent gives it to at most 9 panels
++   covering 1.5 screens, the ones in front first, to stay under Roblox's limits.
++   NOTE: UIBlur is still a Roblox Studio beta and isn't drawn in live games yet. Until it is, the full-screen blur stays on next to it.
++ Blur modes: Blur = "Auto" (default, same as true), "Native", or "Screen" in CreateNavigation and window:SetBlur.
++ Particles: faint dust in notifications, dialogs, and the loading panel. At most 4 emitters run at once.
++ Depth: inset shadows (UIShadow) in toggles, checkboxes, the knobs of toggles and sliders, buttons, dropdown lists, the KeyPicker menu, the
++   Colorpicker, the Settings menu, and the card of a dialog. Slight ones in the core window, tab and sub-tab buttons,
++   the search list and its results. The drop shadows behind the panels haven't changed.
++ Lucent.Effects: Blur, Particles, and Depth for your own frames.
++ Theme: BlurStrength, BlurColor, BlurTransparency, ParticleTransparency, and InsetShadowTransparency.
+```
+
+### Changed
+
+```diff
+! Systems/Blur moved to Systems/Effects, next to Particles, Depth, and Effects.
+! Quality "Low" also turns off the native blurs, the particles, and the inset shadows.
+```
+
 ## 0.8.3
 
 *2026-12-23. Fixes installs and credits the projects that inspired Lucent.*
@@ -25,7 +51,7 @@ A line that goes on for more than one row starts every row with the same symbol.
 ### Changed
 
 ```diff
-! Refactored the changelog to account for the details of v0.8.1 only being available on GitHub, and not documentated in the changelogs, resulting in version numbers being off by 0.0.1.
+! Refactored the changelog to account for the details of v0.8.1 only being available on GitHub, and not documented in the changelogs, resulting in version numbers being off by 0.0.1.
 ```
 
 ### Fixed or removed

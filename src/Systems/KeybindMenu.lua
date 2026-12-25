@@ -66,6 +66,7 @@ function KeybindMenu.new(gui, window, options)
 
 	local position = options.Position or Vector2.new(24, 330)
 	local panel = Acrylic.CreatePanel(gui, {
+		Blur = 1,
 		Name = "KeybindMenu",
 		Width = MIN_WIDTH,
 		Position = UDim2.fromOffset(position.X, position.Y),

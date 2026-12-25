@@ -37,8 +37,8 @@ local window = Lucent:CreateNavigation({
 	DragSmoothing = 20, -- higher = tighter, 0 / false = instant (native) dragging
 	ToggleKey = Enum.KeyCode.RightShift, -- or "RightShift", or false to disable the hotkey
 	Visible = true,
-	Blur = true,
-	Quality = "High", -- "High" or "Low": Low turns off the real-time blur, the glass layers, the shadows and the extra search effects
+	Blur = true, -- or "Native" (UIBlur behind the panels), "Screen" (the whole game). true uses both until Roblox draws UIBlur in games
+	Quality = "High", -- "High" or "Low": Low turns off the blurs, the glass layers, the shadows, the particles, and the extra effects
 	BlurSize = 22,
 	RainbowRestoreColor = true, -- a Colorpicker whose rainbow is switched off goes back to its Default color
 	Notifications = {
@@ -250,6 +250,14 @@ row(menuPage, "Toggle background blur", function(button)
 	blurOn = not blurOn
 	window:SetBlur(blurOn)
 	button.Text = blurOn and "Toggle background blur" or "Toggle background blur (off)"
+end)
+local blurModes = { "Native", "Screen", "Auto" }
+local blurMode = 0
+row(menuPage, "Cycle blur mode", function(button)
+	blurMode = blurMode % #blurModes + 1
+	blurOn = true
+	window:SetBlur(blurModes[blurMode] :: any)
+	button.Text = "Cycle blur mode (now " .. blurModes[blurMode] .. ")"
 end)
 row(menuPage, "Toggle quality (High / Low)", function(button)
 	if Lucent:GetQuality() == "High" then

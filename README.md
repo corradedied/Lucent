@@ -21,7 +21,7 @@ local window = Lucent:CreateNavigation({
 	Logo = nil, -- nil = built-in logo, false = none, or any icon source
 	Compact = false, -- true = icons only in the core window (no title, subtitle or tab names)
 	ToggleKey = Enum.KeyCode.RightShift,
-	Blur = true, -- animated background blur while the menu is open
+	Blur = true, -- background blur while the menu is open
 	Theme = { Accent = Color3.fromRGB(104, 196, 255) },
 })
 
@@ -66,8 +66,9 @@ unset in anything you hand to other people.
 | Path                                      | Responsibility                                     |
 | ----------------------------------------- | -------------------------------------------------- |
 | `src/Core`                                | Main window, tabs, navigation, and window behavior |
-| `src/Elements`                            | Components: `Label`, `Divider`, `Button`, `Toggle`, `Input`, `Slider`, `Dropdown`, `KeyPicker`, `Colorpicker`, `DependencyBox`, `Image`, `Settings`, `Dialog` and `Notification` |
+| `src/Elements`                            | Components: `Label`, `Divider`, `Button`, `Toggle`, `Input`, `Slider`, `Dropdown`, `KeyPicker`, `Colorpicker`, `DependencyBox`, `Image`, `Settings`, `Dialog`, and `Notification` |
 | `src/Systems`                             | Animation, acrylic effects, themes, cleanup, installer and loading panel |
+| `src/Systems/Effects`                     | Native Roblox effects: `UIBlur`, `ParticleEmitter2D`, and inset `UIShadow` |
 | `src/Assets`                              | Icon resolution, bundled images, executor file helpers |
 | `manifest.json`                           | The files the installer downloads (generated)       |
 | `tools`                                   | Manifest generator and loading panel preview        |

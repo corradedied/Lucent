@@ -7,7 +7,7 @@
 --
 -- "Low" disables what costs the most frame time and keeps everything that you use:
 --   the real-time background blur, the glass layers (sheen, tint, specular and rim) of the panels and
---   the rows, the drop shadows, the hover and click animations of the glass, and the extra layers and the spinning search effect.
+--   the rows, the shadows, the particles, the hover and click animations of the glass, and the extra layers and the spinning search effect.
 -- Everything works the same in both - "Low" just looks flatter.
 local import = ...
 local Signal = import("Systems/Signal")

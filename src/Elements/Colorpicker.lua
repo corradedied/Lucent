@@ -39,6 +39,7 @@
 -- the color where it stopped, unless CreateNavigation({ RainbowRestoreColor = true }).
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
@@ -785,6 +786,7 @@ function Colorpicker:_ensureMenu()
 	bodyCorner.CornerRadius = UDim.new(0, 9)
 	bodyCorner.Parent = body
 	janitor:Add(Glass.Apply(body, { Kind = "Raised" }))
+	Depth.Apply(body, "Surface")
 
 	local content = Instance.new("Frame")
 	content.Name = "Content"

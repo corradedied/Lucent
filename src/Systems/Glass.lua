@@ -1,9 +1,9 @@
 -- Glass: the frosted-glass look shared by everything that sits on a panel (tab rows, sub-tabs,
--- option rows, chips). Roblox has no per-element backdrop blur, so the effect is built from layers:
+-- option rows, chips). Elements are inside a panel's CanvasGroup, where UIBlur doesn't work, so the effect is built from layers:
 --   fill    a translucent tint whose transparency follows the hover / press / active state
 --   sheen   a top-lit gradient that gives the pane its "thick glass" body
 --   rim     a 1px gradient stroke that is bright on the top-left edge and fades away (light catching an edge)
--- The panels' background blur (Systems/Blur) then shows through all of it.
+-- The panels' background blur (Systems/Effects/Blur) then shows through all of it.
 --
 --   local glass = Glass.Apply(frame, { Kind = "Raised" })      -- "Inset" for darker wells / chips
 --   glass:SetHover(true) / :SetPressed(true) / :SetActive(true)

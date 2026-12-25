@@ -27,6 +27,7 @@
 -- Dropdown.Divider(title) makes a divider entry for array Values (also Lucent:DropdownDivider(title)).
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
@@ -1048,6 +1049,7 @@ function Dropdown:_ensureMenu()
 	bodyCorner.CornerRadius = UDim.new(0, 9)
 	bodyCorner.Parent = body
 	self._janitor:Add(Glass.Apply(body, { Kind = "Raised" }))
+	Depth.Apply(body, "Surface")
 
 	local searchBox
 	if self.Searchable then

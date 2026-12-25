@@ -24,6 +24,7 @@
 -- as the second argument to change it without firing.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
@@ -224,6 +225,7 @@ function Toggle.new(parent, config)
 		local boxCorner = Instance.new("UICorner")
 		boxCorner.CornerRadius = UDim.new(0, 5)
 		boxCorner.Parent = box
+		Depth.Apply(box, "Well")
 
 		self._boxStroke = Instance.new("UIStroke")
 		self._boxStroke.Thickness = 1
@@ -258,6 +260,7 @@ function Toggle.new(parent, config)
 		local trackCorner = Instance.new("UICorner")
 		trackCorner.CornerRadius = UDim.new(1, 0)
 		trackCorner.Parent = track
+		Depth.Apply(track, "Well")
 
 		self._trackStroke = Instance.new("UIStroke")
 		self._trackStroke.Thickness = 1
@@ -276,6 +279,7 @@ function Toggle.new(parent, config)
 		local knobCorner = Instance.new("UICorner")
 		knobCorner.CornerRadius = UDim.new(1, 0)
 		knobCorner.Parent = knob
+		Depth.Apply(knob, "Knob")
 	end
 	self:_applyControl(false)
 

@@ -2,6 +2,7 @@
 -- the menu's visibility (toggle key, fade, animated background blur). Built by Lucent:CreateNavigation.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
 local Glass = import("Systems/Glass")
@@ -57,7 +58,7 @@ end
 --                          0 or false drags instantly)
 --   ToggleKey              Enum.KeyCode or its name; false disables the hotkey (default RightShift)
 --   Visible                default true
---   Blur, BlurSize         animated background blur while open (default true / Theme "BlurSize")
+--   Blur, BlurSize         background blur while open: true (default), false, "Auto", "Native", or "Screen" / Theme "BlurSize"
 --   Search                 the global search bar, window.Search (default on; false disables; a table configures it,
 --                          see Systems/Search: Position, Width, Placeholder, MaxResults, Draggable, FocusKey...)
 function Window.new(gui, config)
@@ -99,17 +100,19 @@ function Window.new(gui, config)
 	self._cursor = Cursor.new()
 	self._janitor:Add(self._cursor)
 
-	self.Blur = Acrylic.Blur.new(gui, { Enabled = config.Blur ~= false, Size = config.BlurSize })
+	self.Blur = Acrylic.Blur.new(gui, { Enabled = config.Blur, Size = config.BlurSize })
 	self._janitor:Add(self.Blur)
 
 	local position = config.Position or Vector2.new(24, 72)
 	local panel = Acrylic.CreatePanel(gui, {
 		Name = "Core",
+		Blur = 2, -- gets its blur before the tab panels
 		Width = config.Width,
 		Position = UDim2.fromOffset(position.X, position.Y),
 	})
 	self._janitor:Add(panel)
 	self.Root = panel.Root
+	Depth.Inside(self.Root, "Surface", 0.6)
 	self.Root.ZIndex = 2 -- the shadow sits one layer below
 	self.Root.Active = true
 
@@ -649,7 +652,7 @@ function Window:AddToSearch(instance, config)
 	return self.Search:Add(instance, config)
 end
 
--- Turns the background blur on/off; optionally overrides its strength for this window.
+-- Turns the background blur on/off or picks its mode. optionally overrides BlurSize for this window.
 function Window:SetBlur(enabled, size)
 	self.Blur:SetEnabled(enabled)
 	if size ~= nil then

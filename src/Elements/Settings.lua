@@ -14,6 +14,7 @@
 -- Signals: Opened, Closed. Open does nothing while the element is disabled; the box closes when the element is disabled, hidden, or destroyed.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
@@ -279,6 +280,7 @@ function Settings:_buildBox()
 	bodyCorner.CornerRadius = UDim.new(0, 9)
 	bodyCorner.Parent = body
 	self._janitor:Add(Glass.Apply(body, { Kind = "Raised" }))
+	Depth.Apply(body, "Surface")
 
 	local content = Instance.new("Frame")
 	content.Name = "Content"

@@ -28,9 +28,12 @@
 -- "Button", "Background", "Dismiss" or "Destroyed".
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
 local Glass = import("Systems/Glass")
+local Blur = import("Systems/Effects/Blur")
+local Particles = import("Systems/Effects/Particles")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
 local Overlay = import("Systems/Overlay")
@@ -159,6 +162,9 @@ function Dialog:_makeButton(entry, animate)
 	label.Parent = button
 
 	local glass = Glass.Interactive(button, { Look = LOOKS[entry.Variant], Corner = Theme.Layout.RowCorner })
+	if entry.Variant ~= "Ghost" then -- a ghost button has no surface to shade
+		Depth.Apply(button, "Button")
+	end
 	entry.Button = button
 	entry.Label = label
 	entry.Progress = progress
@@ -519,6 +525,10 @@ function Dialog:_close(reason, name, instant)
 	self._backdrop.Active = true
 	self._backdrop.Modal = false
 	Animation.To(self._backdrop, "Hide", { BackgroundTransparency = 1 })
+	self._backdropDust:SetEnabled(false)
+	if self._backdropDust.Instance then
+		self._backdropDust.Instance:Clear() -- they're not in a group that fades, so they'd stay for a moment
+	end
 	Animation.To(self.Root, "Hide", { GroupTransparency = 1 })
 	Animation.To(self._lift, "Hide", { Value = OUT_LIFT })
 	task.delay(0.28, finish)
@@ -590,6 +600,16 @@ function Dialog.new(window, config)
 	backdrop.Parent = layer
 	self._backdrop = backdrop
 
+	-- One UIBlur over the whole screen takes everything behind the dialog out of focus, the other panels included. It goes before
+	-- theirs (Priority), which can't be seen through it anyway. The card needs none because whatever's behind it is blurred already.
+	self._blur = self._janitor:Add(Blur.Attach(backdrop, { Priority = 10, Level = 0 }))
+	self._janitor:Add(backdrop:GetPropertyChangedSignal("BackgroundTransparency"):Connect(function()
+		-- the blur eases in and out together with the tint
+		local full = 1 - math.min(Theme.Get("DialogBackdropTransparency"), 0.99)
+		self._blur:SetLevel(math.clamp((1 - backdrop.BackgroundTransparency) / full, 0, 1))
+	end))
+	self._backdropDust = self._janitor:Add(Particles.Ambient(backdrop, { Rate = 7, Size = 6, Lifetime = 6 }))
+
 	backdrop.Activated:Connect(function()
 		if self.BackgroundDismiss and not self._closed then
 			self:_close("Background")
@@ -601,6 +621,8 @@ function Dialog.new(window, config)
 	self.Root = panel.Root
 	self.Root.ZIndex = 3 -- it's shadow sits one layer below
 	self.Root.Active = true
+
+	Depth.Inside(self.Root, "Surface")
 
 	-- This invisible one covers the whole card, below everything else, and takes the clicks that land on no element.
 	local sink = Instance.new("TextButton")

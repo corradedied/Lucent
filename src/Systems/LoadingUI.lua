@@ -19,6 +19,7 @@ local Container = import("Systems/Container")
 local Janitor = import("Systems/Janitor")
 local Icons = import("Assets/Icons")
 local Textures = import("Assets/Textures")
+local Particles = import("Systems/Effects/Particles")
 
 local LoadingUI = {}
 LoadingUI.__index = LoadingUI
@@ -60,6 +61,7 @@ function LoadingUI.new(options)
 	self._janitor:Add(panel)
 	local root = panel.Root
 	self.Root = root
+	self._janitor:Add(Particles.Ambient(root, { Rate = 5 }))
 
 	-- Header: logo, title + status, percentage ------------------------------------------------------
 	local header = Instance.new("Frame")

@@ -24,7 +24,9 @@
 		DragSmoothing           how tightly windows follow the pointer while dragging (default 20); 0 / false = instant
 		ToggleKey               Enum.KeyCode or its name; false disables the hotkey (default RightShift)
 		Visible                 default true
-		Blur, BlurSize          animated background blur while the menu is open
+		Blur                    background blur while the menu is open: true (default), false, "Auto", "Native" (UIBlur behind the
+		                        panels), or "Screen" (a BlurEffect over the whole game). Auto uses both until Roblox draws UIBlur in games
+		BlurSize                strength of the "Screen" blur (0 to 56)
 		Theme                   table of Theme keys to apply, e.g. { Accent = Color3.fromRGB(...) }
 		KeybindMenu             show the Keybind Menu from the start (default false)
 		RainbowRestoreColor     a Colorpicker whose rainbow is disabled goes back to its Default color (default false)
@@ -55,7 +57,7 @@
 
 local env = (typeof(getgenv) == "function" and getgenv()) or _G
 
-local VERSION = "0.8.3"
+local VERSION = "0.9.0"
 local REPO_URL = "https://raw.githubusercontent.com/corradedied/Lucent/main/" -- must end with a slash
 local INSTALL_ROOT = "LucentLib" -- workspace folder the library installs itself into
 local DEV_ROOT = "lucent" -- workspace folder of the Lucent repository when shared.LucentDev is simply true
@@ -222,6 +224,7 @@ local Notifier = import("Systems/Notifier") -- early, so a module that fails to 
 local Animation = import("Systems/Animation")
 local Glass = import("Systems/Glass")
 local Quality = import("Systems/Quality")
+local Effects = import("Systems/Effects/Effects")
 local Icons = import("Assets/Icons")
 local Bundled = import("Assets/Bundled")
 local Window = import("Core/Window")
@@ -258,6 +261,7 @@ local Lucent = {
 	Icons = Icons,
 	Animation = Animation,
 	Glass = Glass,
+	Effects = Effects, -- blurs, particles, and inset shadows for custom frames (Systems/Effects)
 	Assets = Bundled, -- Lucent.Assets.Path("lucent_logo.png") is where a bundled image is in your workspace
 	Label = Label, -- Lucent.Label.new(parent, config)
 	Dropdown = Dropdown, -- Lucent.Dropdown.new(parent, config)

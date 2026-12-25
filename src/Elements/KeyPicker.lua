@@ -35,6 +35,7 @@
 -- window are ignored.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
@@ -683,6 +684,7 @@ function KeyPicker:_ensureMenu()
 	bodyCorner.CornerRadius = UDim.new(0, 9)
 	bodyCorner.Parent = body
 	self._janitor:Add(Glass.Apply(body, { Kind = "Raised" }))
+	Depth.Apply(body, "Surface")
 
 	local rows = Instance.new("Frame")
 	rows.Name = "Rows"

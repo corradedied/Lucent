@@ -28,7 +28,7 @@ function TabPanel.new(tab, window)
 	self._janitor = Janitor.new()
 	self._token = 0
 
-	local panel = Acrylic.CreatePanel(window:GetGui(), { Name = "Panel_" .. tab.Name })
+	local panel = Acrylic.CreatePanel(window:GetGui(), { Name = "Panel_" .. tab.Name, Blur = 1 })
 	self._janitor:Add(panel)
 	self.Root = panel.Root
 	self.Root.Visible = false

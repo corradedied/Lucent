@@ -34,6 +34,7 @@
 -- SetValue fires the callbacks when the value changes; pass { Callback = false } as the second argument to change it silently.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Signal = import("Systems/Signal")
@@ -478,6 +479,7 @@ function Slider.new(parent, config)
 	local knobCorner = Instance.new("UICorner")
 	knobCorner.CornerRadius = UDim.new(1, 0)
 	knobCorner.Parent = knob
+	Depth.Apply(knob, "Knob")
 	local knobStroke = Instance.new("UIStroke")
 	knobStroke.Color = self:_accent()
 	knobStroke.Transparency = 0.2

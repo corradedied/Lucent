@@ -17,6 +17,7 @@
 -- Elements can be excluded with GlobalSearch = false and add words that find them with Keywords = { "..." }.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Glass = import("Systems/Glass")
 local Quality = import("Systems/Quality")
@@ -781,6 +782,7 @@ function Search:_build()
 	bodyCorner.CornerRadius = backingCorner.CornerRadius
 	bodyCorner.Parent = body
 	janitor:Add(Glass.Apply(body, { Kind = "Raised" }))
+	Depth.Apply(body, "Surface", 0.7)
 	self._body = body
 
 	local scroll = Instance.new("ScrollingFrame")
@@ -1384,6 +1386,7 @@ local function newRow(self, index)
 	corner.CornerRadius = UDim.new(0, Theme.Layout.RowCorner)
 	corner.Parent = hit
 	local glass = Glass.Interactive(hit, { Kind = "Raised", Accent = true })
+	Depth.Apply(hit, "Button", 0.6)
 
 	local mark = Instance.new("Frame") -- the bar at the left of the selected row
 	mark.Name = "Mark"

@@ -66,6 +66,9 @@ export type LucentThemeKey =
 	| "Font"
 	| "FontBold"
 	| "BlurSize"
+	| "BlurStrength"
+	| "BlurColor"
+	| "BlurTransparency"
 	| "BackdropColor"
 	| "BackdropTransparency"
 	| "DialogBackdropTransparency"
@@ -73,10 +76,17 @@ export type LucentThemeKey =
 	| "ShadowTransparency"
 	| "ShadowSize"
 	| "ShadowOffset"
+	| "InsetShadowTransparency"
+	| "ParticleTransparency"
 	| "GlowTransparency"
 	| "NotifyUrgent"
 	| "NotifyWarning"
 	| "NotifyLow"
+
+export type LucentBlurStrength = "Light" | "Medium" | "Heavy"
+
+-- "Auto": UIBlur and the full-screen blur until Roblox draws UIBlur in live games. "Native": only UIBlur. "Screen": only the full-screen blur.
+export type LucentBlurMode = "Auto" | "Native" | "Screen"
 
 -- Every key is optional: used by Theme.Apply and by the Theme option of CreateNavigation.
 export type LucentThemeOverrides = {
@@ -106,6 +116,9 @@ export type LucentThemeOverrides = {
 	Font: (Font | Enum.Font)?,
 	FontBold: (Font | Enum.Font)?,
 	BlurSize: number?,
+	BlurStrength: LucentBlurStrength?,
+	BlurColor: Color3?,
+	BlurTransparency: number?,
 	BackdropColor: Color3?,
 	BackdropTransparency: number?,
 	DialogBackdropTransparency: number?,
@@ -113,6 +126,8 @@ export type LucentThemeOverrides = {
 	ShadowTransparency: number?,
 	ShadowSize: number?,
 	ShadowOffset: number?,
+	InsetShadowTransparency: number?,
+	ParticleTransparency: number?,
 	GlowTransparency: number?,
 	NotifyUrgent: Color3?,
 	NotifyWarning: Color3?,
@@ -166,6 +181,9 @@ export type LucentTheme = {
 		((key: "Font") -> Font) &
 		((key: "FontBold") -> Font) &
 		((key: "BlurSize") -> number) &
+		((key: "BlurStrength") -> LucentBlurStrength) &
+		((key: "BlurColor") -> Color3) &
+		((key: "BlurTransparency") -> number) &
 		((key: "BackdropColor") -> Color3) &
 		((key: "BackdropTransparency") -> number) &
 		((key: "DialogBackdropTransparency") -> number) &
@@ -173,6 +191,8 @@ export type LucentTheme = {
 		((key: "ShadowTransparency") -> number) &
 		((key: "ShadowSize") -> number) &
 		((key: "ShadowOffset") -> number) &
+		((key: "InsetShadowTransparency") -> number) &
+		((key: "ParticleTransparency") -> number) &
 		((key: "GlowTransparency") -> number) &
 		((key: "NotifyUrgent") -> Color3) &
 		((key: "NotifyWarning") -> Color3) &
@@ -205,6 +225,9 @@ export type LucentTheme = {
 		((key: "Font", value: Font | Enum.Font) -> ()) &
 		((key: "FontBold", value: Font | Enum.Font) -> ()) &
 		((key: "BlurSize", value: number) -> ()) &
+		((key: "BlurStrength", value: LucentBlurStrength) -> ()) &
+		((key: "BlurColor", value: Color3) -> ()) &
+		((key: "BlurTransparency", value: number) -> ()) &
 		((key: "BackdropColor", value: Color3) -> ()) &
 		((key: "BackdropTransparency", value: number) -> ()) &
 		((key: "DialogBackdropTransparency", value: number) -> ()) &
@@ -212,6 +235,8 @@ export type LucentTheme = {
 		((key: "ShadowTransparency", value: number) -> ()) &
 		((key: "ShadowSize", value: number) -> ()) &
 		((key: "ShadowOffset", value: number) -> ()) &
+		((key: "InsetShadowTransparency", value: number) -> ()) &
+		((key: "ParticleTransparency", value: number) -> ()) &
 		((key: "GlowTransparency", value: number) -> ()) &
 		((key: "NotifyUrgent", value: Color3) -> ()) &
 		((key: "NotifyWarning", value: Color3) -> ()) &
@@ -382,17 +407,68 @@ export type LucentChevron = {
 	Destroy: (self: LucentChevron) -> (),
 }
 
--- The animated background blur + dark tint behind the menu (window.Blur).
+-- The background blur + dark tint behind the menu (window.Blur).
 export type LucentBlur = {
 	Enabled: boolean,
+	Mode: LucentBlurMode,
 	Size: number?,
 	Visible: boolean,
 	Backdrop: Frame,
 	Effect: BlurEffect?,
 	SetVisible: (self: LucentBlur, visible: boolean) -> (),
-	SetEnabled: (self: LucentBlur, enabled: boolean) -> (),
+	SetEnabled: (self: LucentBlur, enabled: boolean | LucentBlurMode) -> (),
 	SetSize: (self: LucentBlur, size: number?) -> (),
 	Destroy: (self: LucentBlur) -> (),
+}
+
+-- Effects ---------------------------------------------------------------------------------------
+-- The native effects Lucent is drawn with.
+
+export type LucentNativeBlur = {
+	Object: GuiObject,
+	Priority: number,
+	Instance: Instance?, -- the UIBlur
+	SetLevel: (self: LucentNativeBlur, level: number) -> (),
+	Destroy: (self: LucentNativeBlur) -> (),
+}
+
+export type LucentParticles = {
+	Instance: Instance?, -- the ParticleEmitter2D
+	SetColor: (self: LucentParticles, color: Color3) -> (),
+	SetEnabled: (self: LucentParticles, enabled: boolean) -> (),
+	Destroy: (self: LucentParticles) -> (),
+}
+
+export type LucentParticleOptions = {
+	Color: Color3?,
+	Rate: number?,
+	Size: number?,
+	Speed: number?,
+	Lifetime: number?,
+	ZIndex: number?,
+}
+
+export type LucentDepthKind = "Well" | "Knob" | "Button" | "Surface"
+
+export type LucentEffects = {
+	Blur: {
+		Supported: boolean,
+		Released: boolean,
+		Limit: number,
+		AreaLimit: number,
+		Attach: (object: GuiObject, options: { Priority: number?, Level: number? }?) -> LucentNativeBlur,
+	},
+	Particles: {
+		Supported: boolean,
+		Limit: number,
+		Ambient: (object: GuiObject, options: LucentParticleOptions?) -> LucentParticles,
+	},
+	Depth: {
+		Supported: boolean,
+		Apply: (object: GuiObject, kind: LucentDepthKind, amount: number?) -> Instance?,
+		Inside: (root: GuiObject, kind: LucentDepthKind, amount: number?) -> Instance?,
+	},
+	Supported: () -> { Blur: boolean, Particles: boolean, Depth: boolean },
 }
 
 -- A tab's row in the core window.
@@ -1254,7 +1330,7 @@ export type LucentNavigationOptions = {
 	DragSmoothing: (number | false)?,
 	ToggleKey: LucentToggleKey?,
 	Visible: boolean?,
-	Blur: boolean?,
+	Blur: (boolean | LucentBlurMode)?,
 	BlurSize: number?,
 	Theme: LucentThemeOverrides?,
 	KeybindMenu: boolean?,
@@ -1411,7 +1487,7 @@ export type LucentWindow = {
 	Toggle: (self: LucentWindow) -> (),
 	SetToggleKey: (self: LucentWindow, key: LucentToggleKey?) -> (),
 	GetToggleKey: (self: LucentWindow) -> Enum.KeyCode?,
-	SetBlur: (self: LucentWindow, enabled: boolean, size: number?) -> (),
+	SetBlur: (self: LucentWindow, enabled: boolean | LucentBlurMode, size: number?) -> (),
 	SetBlurSize: (self: LucentWindow, size: number?) -> (),
 	AddToSearch: (self: LucentWindow, instance: GuiObject, config: (LucentSearchEntryConfig | string)?) -> LucentSearchEntry?,
 
@@ -1443,6 +1519,7 @@ export type Lucent = {
 	Icons: LucentIcons,
 	Animation: LucentAnimation,
 	Glass: LucentGlass,
+	Effects: LucentEffects,
 	Assets: LucentAssets,
 	Label: LucentLabelClass,
 	Dropdown: LucentDropdownClass,

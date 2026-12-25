@@ -35,6 +35,7 @@ local import = ...
 local Theme = import("Systems/Theme")
 local Animation = import("Systems/Animation")
 local Acrylic = import("Systems/Acrylic")
+local Particles = import("Systems/Effects/Particles")
 local Services = import("Systems/Services")
 local Janitor = import("Systems/Janitor")
 local Icons = import("Assets/Icons")
@@ -252,6 +253,7 @@ function Notification:_paintPriority()
 	if self._stripe then
 		Animation.To(self._stripe, "Smooth", { BackgroundColor3 = color })
 		Animation.To(self._wash, "Smooth", { BackgroundColor3 = color })
+		self._dust:SetColor(color)
 		if self._fill then
 			Animation.To(self._fill, "Smooth", { BackgroundColor3 = color })
 		end
@@ -323,6 +325,7 @@ function Notification:_show()
 	root.Active = true
 	root.Position = UDim2.fromOffset(manager:_slideOffset(), 0)
 	self._card = root
+	self._dust = janitor:Add(Particles.Ambient(root, { Color = color, Rate = 3 }))
 
 	-- the priority wash (strongest at the stripe) and the stripe
 	local wash = Instance.new("Frame")

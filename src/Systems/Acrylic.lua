@@ -1,9 +1,9 @@
 -- Acrylic: builds the glass surface every panel shares (translucent fill, light sheen, accent bloom,
--- specular edge, fading rim) and keeps it in sync with the Theme. Acrylic.Blur is the animated background
--- blur that eases in behind the panels whenever the menu opens.
+-- specular edge, fading rim) and keeps it in sync with the Theme. Acrylic.Blur controls the blur
+-- that eases in whenever the menu opens (Systems/Effects/Blur).
 local import = ...
 local Theme = import("Systems/Theme")
-local Blur = import("Systems/Blur")
+local Blur = import("Systems/Effects/Blur")
 local Animation = import("Systems/Animation")
 local Shadow = import("Systems/Shadow")
 local Quality = import("Systems/Quality")
@@ -12,7 +12,8 @@ local Acrylic = {}
 
 Acrylic.Blur = Blur
 
--- Returns { Root = CanvasGroup, Stack = Frame, Destroy = fn }.
+-- properties: Name, Width, Position, and Blur = priority (number) to put a UIBlur behind the panel.
+-- Returns { Root = CanvasGroup, Stack = Frame, Shadow, Blur, Destroy = fn }.
 -- Root is the glass surface (fade it with GroupTransparency); parent your content into Stack -
 -- an auto-sized vertical list ordered by LayoutOrder.
 --
@@ -144,6 +145,7 @@ function Acrylic.CreatePanel(parent, properties)
 
 	root.Parent = parent
 	local shadow = Shadow.new(root)
+	local blur = properties.Blur and Blur.Attach(root, { Priority = properties.Blur }) or nil
 
 	-- Low quality: the sheen, tint and specular layers (three frames with gradients per panel) are not drawn.
 	local function applyQuality()
@@ -159,6 +161,7 @@ function Acrylic.CreatePanel(parent, properties)
 		Root = root,
 		Stack = stack,
 		Shadow = shadow,
+		Blur = blur,
 		Destroy = function()
 			connection:Disconnect()
 			qualityConnection:Disconnect()
@@ -167,6 +170,9 @@ function Acrylic.CreatePanel(parent, properties)
 			end
 			strokeBase:Destroy()
 			shadow:Destroy()
+			if blur then
+				blur:Destroy()
+			end
 			root:Destroy()
 		end,
 	}

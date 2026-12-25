@@ -20,6 +20,7 @@
 -- Button vs SubButton: A button created by Tab:AddButton gets the whole row. button:AddButton(config) places a SubButton next to it and the buttons share the row.
 local import = ...
 local Theme = import("Systems/Theme")
+local Depth = import("Systems/Effects/Depth")
 local Animation = import("Systems/Animation")
 local Janitor = import("Systems/Janitor")
 local Services = import("Systems/Services")
@@ -252,6 +253,7 @@ function Button.new(parent, config, row)
 	corner.Parent = button
 
 	self._glass = self._janitor:Add(Glass.Apply(button, { Accent = true }))
+	Depth.Apply(button, "Button")
 
 	-- Ripples live in a CanvasGroup so they're clipped to the rounded corners.
 	local ripples = Instance.new("CanvasGroup")
